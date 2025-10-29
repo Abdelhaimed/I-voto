@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Set Admin Token</title>
+</head>
+<body>
+    <h1>Set Admin Token</h1>
+    <p>This will set the admin token in localStorage for testing.</p>
+    <button onclick="setToken()">Set Admin Token</button>
+    <button onclick="testAPI()">Test API</button>
+    <div id="result"></div>
+
+    <script>
+        const ADMIN_TOKEN = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMyIsImF1dGhfbWV0aG9kIjoicGFzc3dvcmQiLCJldGhfYWRkcmVzcyI6bnVsbCwicm9sZXMiOlsic3VwZXJfYWRtaW4iXSwiaWF0IjoxNzYwMDAyMTUyLCJleHAiOjE3NjAwMDM5NTJ9.ooA-5cYlY9CrFNkyPxeSG9ylgr3q67T94-Ti9BmjYtY";
+        
+        function setToken() {
+            localStorage.setItem("adminToken", ADMIN_TOKEN);
+            localStorage.setItem("adminUser", JSON.stringify({
+                id: 13,
+                email: "admin@0x627306.com",
+                user_type: "super_admin",
+                roles: ["super_admin"]
+            }));
+            document.getElementById("result").innerHTML = "✅ Admin token set successfully!";
+        }
+        
+        async function testAPI() {
+            try {
+                const response = await fetch("http://localhost:8000/api/organizations/", {
+                    headers: {
+                        "Authorization": `Bearer ${ADMIN_TOKEN}`,
+                        "Content-Type": "application/json"
+                    }
+                });
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    document.getElementById("result").innerHTML = `✅ API Test Successful! Found ${data.length} organizations.`;
+                } else {
+                    document.getElementById("result").innerHTML = `❌ API Test Failed: ${response.status}`;
+                }
+            } catch (error) {
+                document.getElementById("result").innerHTML = `❌ API Test Error: ${error.message}`;
+            }
+        }
+    </script>
+</body>
+</html>

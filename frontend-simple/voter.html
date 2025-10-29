@@ -1,0 +1,1124 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Voter - Cast Your Vote</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+          sans-serif;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        min-height: 100vh;
+        padding: 2rem;
+        color: #1e293b;
+      }
+
+      .container {
+        max-width: 900px;
+        margin: 0 auto;
+      }
+
+      .header {
+        text-align: center;
+        color: white;
+        margin-bottom: 3rem;
+      }
+
+      .header h1 {
+        font-size: 2.5rem;
+        margin-bottom: 0.5rem;
+        text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.2);
+      }
+
+      .header p {
+        font-size: 1.1rem;
+        opacity: 0.9;
+      }
+
+      .card {
+        background: white;
+        border-radius: 1rem;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        padding: 2rem;
+        margin-bottom: 2rem;
+      }
+
+      .card-header {
+        border-bottom: 2px solid #e5e7eb;
+        padding-bottom: 1rem;
+        margin-bottom: 1.5rem;
+      }
+
+      .card-header h2 {
+        font-size: 1.5rem;
+        color: #1e293b;
+      }
+
+      .form-group {
+        margin-bottom: 1.5rem;
+      }
+
+      label {
+        display: block;
+        margin-bottom: 0.5rem;
+        font-weight: 600;
+        color: #374151;
+      }
+
+      select,
+      input {
+        width: 100%;
+        padding: 0.75rem;
+        border: 2px solid #e5e7eb;
+        border-radius: 0.5rem;
+        font-size: 1rem;
+        transition: all 0.2s;
+      }
+
+      select:focus,
+      input:focus {
+        outline: none;
+        border-color: #667eea;
+        box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+      }
+
+      .candidates-section {
+        margin-top: 2rem;
+      }
+
+      .candidate-card {
+        background: #f8fafc;
+        border: 2px solid #e5e7eb;
+        border-radius: 0.75rem;
+        padding: 1.5rem;
+        margin-bottom: 1rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        transition: all 0.2s;
+      }
+
+      .candidate-card:hover {
+        border-color: #667eea;
+        box-shadow: 0 4px 12px rgba(102, 126, 234, 0.1);
+      }
+
+      .candidate-info h3 {
+        color: #1e293b;
+        margin-bottom: 0.5rem;
+      }
+
+      .candidate-info p {
+        color: #64748b;
+        font-size: 0.9rem;
+      }
+
+      .vote-controls {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+      }
+
+      .candidate-checkbox {
+        width: 24px;
+        height: 24px;
+        cursor: pointer;
+        accent-color: #667eea;
+      }
+
+      .btn {
+        padding: 0.5rem 1rem;
+        border: none;
+        border-radius: 0.5rem;
+        font-size: 1rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s;
+      }
+
+      .btn-primary {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 1rem 2rem;
+        font-size: 1.1rem;
+      }
+
+      .btn-primary:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+      }
+
+      .btn-primary:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+
+      .btn-sm {
+        width: 40px;
+        height: 40px;
+        font-size: 1.2rem;
+        border: 2px solid #e5e7eb;
+        background: white;
+        color: #667eea;
+      }
+
+      .btn-sm:hover {
+        background: #667eea;
+        color: white;
+      }
+
+      .btn-sm:disabled {
+        opacity: 0.3;
+        cursor: not-allowed;
+      }
+
+      .vote-count {
+        font-size: 1.5rem;
+        font-weight: bold;
+        min-width: 3rem;
+        text-align: center;
+        color: #667eea;
+      }
+
+      .token-section {
+        background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        color: white;
+        padding: 1rem;
+        border-radius: 0.5rem;
+        margin-bottom: 1.5rem;
+        text-align: center;
+      }
+
+      .token-section.success {
+        background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+      }
+
+      .success-message {
+        text-align: center;
+        padding: 2rem;
+        background: #d1fae5;
+        border: 2px solid #10b981;
+        border-radius: 0.5rem;
+        color: #065f46;
+      }
+
+      .success-message h3 {
+        color: #059669;
+        margin-bottom: 1rem;
+        font-size: 1.5rem;
+      }
+
+      .success-message strong {
+        color: #047857;
+      }
+
+      .success-message p {
+        margin-top: 1rem;
+        line-height: 1.6;
+      }
+
+      .error-message {
+        background: #fee2e2;
+        border: 2px solid #ef4444;
+        color: #991b1b;
+        padding: 1rem;
+        border-radius: 0.5rem;
+        margin-bottom: 1rem;
+      }
+
+      .hidden {
+        display: none;
+      }
+
+      .status-badge {
+        display: inline-block;
+        padding: 0.25rem 0.75rem;
+        border-radius: 1rem;
+        font-size: 0.875rem;
+        font-weight: 600;
+        margin-left: 1rem;
+      }
+
+      .status-badge.eligible {
+        background: #d1fae5;
+        color: #065f46;
+      }
+
+      .status-badge.voted {
+        background: #dbeafe;
+        color: #1e40af;
+      }
+
+      .btn-block {
+        display: block;
+        width: 100%;
+        text-align: center;
+        margin-top: 1.5rem;
+      }
+
+      .user-info {
+        background: #f8fafc;
+        padding: 1rem;
+        border-radius: 0.5rem;
+        margin-bottom: 1.5rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+
+      .user-info span {
+        font-weight: 600;
+        color: #667eea;
+      }
+
+      .logout-btn {
+        background: #ef4444;
+        color: white;
+        padding: 0.5rem 1rem;
+        border: none;
+        border-radius: 0.5rem;
+        cursor: pointer;
+        font-size: 0.875rem;
+      }
+
+      .logout-btn:hover {
+        background: #dc2626;
+      }
+
+      .input-group {
+        display: flex;
+        gap: 0.5rem;
+      }
+
+      .input-group input {
+        flex: 1;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <div class="header">
+        <h1>🗳️ Cast Your Vote</h1>
+        <p>Secure, Transparent, Democratic</p>
+      </div>
+
+      <!-- Login Section -->
+      <div class="card" id="loginSection">
+        <div class="card-header">
+          <h2>Login with MetaMask</h2>
+        </div>
+        <div class="form-group">
+          <p style="margin-bottom: 1rem; color: #64748b">
+            Connect your Ethereum wallet to authenticate as a voter
+          </p>
+          <button
+            class="btn btn-primary btn-block"
+            onclick="connectMetaMask()"
+            id="connectBtn"
+          >
+            🔷 Connect MetaMask
+          </button>
+        </div>
+        <div
+          id="metaMaskStatus"
+          style="text-align: center; margin-top: 1rem"
+        ></div>
+        <div id="loginError" class="error-message hidden"></div>
+      </div>
+
+      <!-- Voter Info (shown after login) -->
+      <div class="card hidden" id="voterInfoSection">
+        <div class="user-info">
+          <div>
+            <strong>Logged in as:</strong>
+            <span id="voterNameDisplay">Loading...</span>
+            <br />
+            <small id="voterEmailDisplay"></small>
+            <br />
+            <small style="color: #64748b" id="voterAddressDisplay"></small>
+          </div>
+          <button class="logout-btn" onclick="logout()">Disconnect</button>
+        </div>
+      </div>
+
+      <!-- Step 1: Select Election -->
+      <div class="card" id="selectElectionSection">
+        <div class="card-header">
+          <h2>Step 1: Select Election</h2>
+        </div>
+        <div class="form-group">
+          <label for="electionSelect">Choose an election:</label>
+          <select id="electionSelect" onchange="loadElectionDetails()">
+            <option value="">-- Select an election --</option>
+          </select>
+        </div>
+        <div id="electionInfo" class="hidden"></div>
+      </div>
+
+      <!-- Step 2: Get Vote Token -->
+      <div class="card hidden" id="getTokenSection">
+        <div class="card-header">
+          <h2>Step 2: Get Your Vote Token</h2>
+        </div>
+        <div id="tokenMessage" class="token-section">
+          Click the button below to obtain your vote token.
+        </div>
+        <button
+          class="btn btn-primary btn-block"
+          onclick="getVoteToken()"
+          id="getTokenBtn"
+        >
+          Get Vote Token
+        </button>
+      </div>
+
+      <!-- Step 3: Cast Vote -->
+      <div class="card hidden" id="castVoteSection">
+        <div class="card-header">
+          <h2>Step 3: Cast Your Vote</h2>
+        </div>
+        <div id="tokenSuccess" class="token-section success hidden">
+          ✓ Vote token obtained successfully!
+        </div>
+        <div class="candidates-section">
+          <p style="margin-bottom: 1rem; color: #64748b">
+            Select up to 15 candidates from all candidate lists
+          </p>
+          <div id="candidatesList"></div>
+        </div>
+        <button
+          class="btn btn-primary btn-block"
+          onclick="submitVote()"
+          id="submitVoteBtn"
+        >
+          Submit Vote
+        </button>
+      </div>
+
+      <!-- Success Message -->
+      <div class="card hidden" id="successSection">
+        <div class="success-message">
+          <h3>✓ Your Vote Has Been Cast Successfully!</h3>
+          <p style="margin-top: 1rem">
+            Thank you for participating in the democratic process.
+          </p>
+          <p style="margin-top: 0.5rem; font-size: 0.9rem" id="voteDetails"></p>
+        </div>
+      </div>
+
+      <!-- Error Message -->
+      <div class="card hidden" id="errorSection">
+        <div class="error-message" id="errorMessage"></div>
+      </div>
+    </div>
+
+    <!-- Ethers.js library for MetaMask -->
+    <script src="https://cdn.jsdelivr.net/npm/ethers@5.7.2/dist/ethers.umd.min.js"></script>
+
+    <script>
+      const API_BASE = "http://localhost:8000";
+      let currentElection = null;
+      let candidates = [];
+      let allCandidates = []; // Candidates from all lists
+      let voteToken = null;
+      let currentVoter = null;
+      let provider = null;
+      let signer = null;
+      let userAddress = null;
+
+      // Check if already logged in
+      window.addEventListener("DOMContentLoaded", function () {
+        const savedVoter = localStorage.getItem("voterSession");
+        if (savedVoter) {
+          try {
+            currentVoter = JSON.parse(savedVoter);
+            userAddress = currentVoter.address || currentVoter.eth_address;
+            showVoterInfo();
+            hideLogin();
+            loadElections();
+          } catch (e) {
+            localStorage.removeItem("voterSession");
+          }
+        }
+      });
+
+      // Connect to MetaMask
+      async function connectMetaMask() {
+        try {
+          showLoginError("");
+
+          // Check if MetaMask is installed
+          if (typeof window.ethereum === "undefined") {
+            showLoginError(
+              "MetaMask is not installed. Please install MetaMask to continue."
+            );
+            return;
+          }
+
+          // Connect to MetaMask
+          document.getElementById("connectBtn").disabled = true;
+          document.getElementById("connectBtn").textContent = "Connecting...";
+          document.getElementById("metaMaskStatus").textContent =
+            "Please approve the connection in MetaMask";
+
+          // Request account access
+          const accounts = await window.ethereum.request({
+            method: "eth_requestAccounts",
+          });
+
+          if (accounts.length === 0) {
+            throw new Error("No accounts selected");
+          }
+
+          userAddress = accounts[0];
+
+          // Create provider and signer (ethers v5 syntax)
+          if (typeof ethers === "undefined") {
+            throw new Error(
+              "Ethers.js library not loaded. Please refresh the page."
+            );
+          }
+          provider = new ethers.providers.Web3Provider(window.ethereum);
+          signer = provider.getSigner();
+
+          // Update UI
+          document.getElementById(
+            "metaMaskStatus"
+          ).textContent = `Connected: ${userAddress.substring(
+            0,
+            6
+          )}...${userAddress.substring(38)}`;
+
+          // Get nonce from backend
+          const nonceResponse = await fetch(`${API_BASE}/api/siwe/nonce`);
+          if (!nonceResponse.ok)
+            throw new Error("Failed to get authentication nonce");
+
+          const nonceData = await nonceResponse.json();
+          const nonce = nonceData.nonce;
+
+          // Create SIWE message
+          // Use fixed domain that matches backend expectations
+          const domain = "localhost:8000";
+          const chainId = (await provider.getNetwork()).chainId;
+
+          const now = new Date();
+          const issuedAt = now.toISOString();
+          const expirationTime = new Date(
+            now.getTime() + 1800 * 1000
+          ).toISOString();
+
+          const siweMessage = `${domain} wants you to sign in with your Ethereum account:
+${userAddress}
+
+Welcome to ZK-Voto - Secure Voting System
+
+URI: http://localhost:8000
+Version: 1
+Chain ID: ${chainId}
+Nonce: ${nonce}
+Issued At: ${issuedAt}
+Expiration Time: ${expirationTime}`;
+
+          document.getElementById("connectBtn").textContent =
+            "Signing message...";
+          document.getElementById("metaMaskStatus").textContent =
+            "Please sign the message in MetaMask";
+
+          // Sign the message
+          const signature = await signer.signMessage(siweMessage);
+
+          document.getElementById("connectBtn").textContent = "Verifying...";
+          document.getElementById("metaMaskStatus").textContent =
+            "Verifying signature...";
+
+          // Verify with backend
+          const verifyResponse = await fetch(`${API_BASE}/api/siwe/verify`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              message: siweMessage,
+              signature: signature,
+              address: userAddress,
+            }),
+          });
+
+          if (!verifyResponse.ok) {
+            const errorData = await verifyResponse.json();
+            throw new Error(errorData.detail || "Authentication failed");
+          }
+
+          const authData = await verifyResponse.json();
+
+          // Get voter info based on address
+          const votersResponse = await fetch(`${API_BASE}/api/voters/`);
+          if (!votersResponse.ok) throw new Error("Failed to load voters");
+
+          const voters = await votersResponse.json();
+          let voter = null;
+
+          for (const v of voters) {
+            if (
+              v.eth_address &&
+              v.eth_address.toLowerCase() === userAddress.toLowerCase()
+            ) {
+              voter = v;
+              break;
+            }
+          }
+
+          if (!voter) {
+            showLoginError(
+              "No voter found for this Ethereum address. Please contact the administrator."
+            );
+            document.getElementById("connectBtn").disabled = false;
+            document.getElementById("connectBtn").textContent =
+              "🔷 Connect MetaMask";
+            return;
+          }
+
+          // Add authentication token to voter data
+          voter.access_token = authData.access_token;
+          voter.address = userAddress;
+          voter.user_id = authData.user?.id;
+
+          currentVoter = voter;
+          localStorage.setItem("voterSession", JSON.stringify(voter));
+
+          hideLogin();
+          showVoterInfo();
+          loadElections();
+        } catch (error) {
+          console.error("MetaMask connection error:", error);
+
+          // Handle user rejection gracefully
+          if (error.code === 4001) {
+            showLoginError("Connection cancelled. Please try again.");
+          } else {
+            showLoginError("Connection failed: " + error.message);
+          }
+
+          document.getElementById("connectBtn").disabled = false;
+          document.getElementById("connectBtn").textContent =
+            "🔷 Connect MetaMask";
+          document.getElementById("metaMaskStatus").textContent = "";
+        }
+      }
+
+      // Show voter info
+      function showVoterInfo() {
+        if (!currentVoter) return;
+
+        document.getElementById("voterNameDisplay").textContent =
+          currentVoter.name || "Unknown";
+        document.getElementById("voterEmailDisplay").textContent =
+          currentVoter.email || "No email";
+
+        const address = currentVoter.address || currentVoter.eth_address;
+        if (address) {
+          document.getElementById(
+            "voterAddressDisplay"
+          ).textContent = `🔷 ${address.substring(0, 6)}...${address.substring(
+            38
+          )}`;
+        }
+
+        document.getElementById("voterInfoSection").classList.remove("hidden");
+      }
+
+      // Hide login
+      function hideLogin() {
+        document.getElementById("loginSection").classList.add("hidden");
+      }
+
+      // Show login
+      function showLogin() {
+        document.getElementById("loginSection").classList.remove("hidden");
+        document.getElementById("voterInfoSection").classList.add("hidden");
+        document
+          .getElementById("selectElectionSection")
+          .classList.add("hidden");
+        document.getElementById("getTokenSection").classList.add("hidden");
+        document.getElementById("castVoteSection").classList.add("hidden");
+      }
+
+      // Logout
+      function logout() {
+        currentVoter = null;
+        userAddress = null;
+        provider = null;
+        signer = null;
+        localStorage.removeItem("voterSession");
+        showLogin();
+      }
+
+      // Show login error
+      function showLoginError(message) {
+        const errorDiv = document.getElementById("loginError");
+        errorDiv.textContent = message;
+        errorDiv.classList.remove("hidden");
+      }
+
+      // Load elections (public endpoint)
+      async function loadElections() {
+        try {
+          const response = await fetch(`${API_BASE}/api/elections/`);
+
+          if (!response.ok) {
+            throw new Error("Failed to load elections");
+          }
+
+          const elections = await response.json();
+          const select = document.getElementById("electionSelect");
+
+          select.innerHTML =
+            '<option value="">-- Select an election --</option>';
+          elections.forEach((election) => {
+            const option = document.createElement("option");
+            option.value = election.id;
+            option.textContent = election.title;
+            select.appendChild(option);
+          });
+        } catch (error) {
+          showError("Failed to load elections: " + error.message);
+        }
+      }
+
+      // Load election details and candidates
+      async function loadElectionDetails() {
+        const electionId = document.getElementById("electionSelect").value;
+        if (!electionId) return;
+
+        try {
+          showError();
+
+          // Check if user has already voted
+          const existingVote = localStorage.getItem(`vote_${electionId}`);
+          if (existingVote) {
+            const voteInfo = JSON.parse(existingVote);
+            document.getElementById("electionInfo").innerHTML = `
+              <div class="token-section" style="background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);">
+                <strong style="color: #0369a1;">✓ You have already voted in this election</strong>
+                <p style="margin-top: 0.5rem; font-size: 0.9rem; color: #64748b;">
+                  Transaction Hash: ${voteInfo.tx_hash}<br>
+                  Block Number: ${voteInfo.block_number || "Pending"}<br>
+                  Voted on: ${new Date(voteInfo.timestamp).toLocaleString()}
+                </p>
+              </div>
+            `;
+            document.getElementById("electionInfo").classList.remove("hidden");
+            document.getElementById("getTokenSection").classList.add("hidden");
+            document.getElementById("castVoteSection").classList.add("hidden");
+            return;
+          }
+
+          // Load election with candidate lists
+          const electionResponse = await fetch(
+            `${API_BASE}/api/elections/${electionId}`
+          );
+          if (!electionResponse.ok) throw new Error("Failed to load election");
+          currentElection = await electionResponse.json();
+
+          // Collect all candidates from all lists
+          allCandidates = [];
+          console.log("Election data:", currentElection);
+
+          if (
+            currentElection.candidate_lists &&
+            currentElection.candidate_lists.length > 0
+          ) {
+            currentElection.candidate_lists.forEach((list) => {
+              console.log("Processing list:", list);
+              // Try different possible field names
+              const candidates =
+                list._candidates_data ||
+                list.candidates ||
+                list._serialized_candidates ||
+                [];
+              candidates.forEach((c) => {
+                console.log("Candidate object:", c);
+                allCandidates.push({
+                  id: c.id,
+                  name: c.person_name || c.name || "Unknown",
+                  address:
+                    c.eth_address || c.address || c.onchain_address || "N/A",
+                  listName: list.name,
+                });
+              });
+            });
+          }
+
+          console.log("All candidates:", allCandidates);
+
+          // Display election info with candidate count
+          const infoDiv = document.getElementById("electionInfo");
+          infoDiv.innerHTML = `
+                    <div class="token-section">
+                        <strong>${currentElection.title}</strong>
+                        <p style="margin-top: 0.5rem; font-size: 0.9rem;">${
+                          currentElection.description || "No description"
+                        }</p>
+                        <p style="margin-top: 0.5rem; font-size: 0.85rem; color: #666;">
+                          <strong>${
+                            allCandidates.length
+                          }</strong> candidates available
+                          ${
+                            currentElection.candidate_lists &&
+                            currentElection.candidate_lists.length > 0
+                              ? `from ${
+                                  currentElection.candidate_lists.filter(
+                                    (l) => (l.candidates || []).length > 0
+                                  ).length
+                                } lists`
+                              : ""
+                          }
+                        </p>
+                    </div>
+                `;
+          infoDiv.classList.remove("hidden");
+
+          // Show get token section
+          document.getElementById("getTokenSection").classList.remove("hidden");
+        } catch (error) {
+          showError("Failed to load election details: " + error.message);
+        }
+      }
+
+      // Get vote token
+      async function getVoteToken() {
+        if (!currentVoter) {
+          showError("Please login first");
+          return;
+        }
+
+        // Check if already voted
+        const existingVote = localStorage.getItem(`vote_${currentElection.id}`);
+        if (existingVote) {
+          showError("You have already voted in this election");
+          return;
+        }
+
+        try {
+          document.getElementById("getTokenBtn").disabled = true;
+          showError();
+
+          // Get JWT token from SIWE authentication
+          const siweResponse = JSON.parse(
+            localStorage.getItem("voterSession") || "{}"
+          );
+          const accessToken = siweResponse.access_token;
+
+          console.log("SIWE Response:", siweResponse);
+          console.log("Access Token:", accessToken);
+
+          if (!accessToken) {
+            throw new Error("Not authenticated. Please login again.");
+          }
+
+          // Get eth address
+          const ethAddress =
+            userAddress || currentVoter.address || currentVoter.eth_address;
+
+          // First, get voter info to get voter_id
+          const votersResponse = await fetch(`${API_BASE}/api/voters/`);
+          if (!votersResponse.ok) throw new Error("Failed to load voters");
+
+          const voters = await votersResponse.json();
+          console.log("All voters:", voters);
+
+          let voter = voters.find(
+            (v) =>
+              v.eth_address &&
+              v.eth_address.toLowerCase() === ethAddress.toLowerCase()
+          );
+
+          if (!voter) {
+            throw new Error("Voter not found");
+          }
+
+          console.log("Found voter:", voter);
+
+          // Check if voter already has a valid (unused) token
+          const existingTokenResponse = await fetch(
+            `${API_BASE}/api/vote-tokens/elections/${currentElection.id}/voter-token`,
+            {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                Authorization: `Bearer ${accessToken}`,
+              },
+              body: JSON.stringify({ eth_address: ethAddress }),
+            }
+          );
+
+          const tokenData = await existingTokenResponse.json();
+          console.log("Token data:", tokenData);
+
+          // Check if voter has already voted
+          if (tokenData.already_voted) {
+            document.getElementById("tokenMessage").innerHTML = `
+              <div style="background: #fef3c7; border: 2px solid #f59e0b; border-radius: 0.5rem; padding: 1rem; color: #92400e;">
+                <strong>✓ You have already voted!</strong>
+                <p style="margin-top: 0.5rem; font-size: 0.9rem;">
+                  Transaction Hash: ${
+                    tokenData.vote_details?.tx_hash || "N/A"
+                  }<br>
+                  Block Number: ${
+                    tokenData.vote_details?.block_number || "Pending"
+                  }<br>
+                  Voted on: ${
+                    tokenData.vote_details?.created_at
+                      ? new Date(
+                          tokenData.vote_details.created_at
+                        ).toLocaleString()
+                      : "N/A"
+                  }
+                </p>
+              </div>
+            `;
+            return;
+          }
+
+          // If we got a token and it can be used, use it
+          if (
+            existingTokenResponse.ok &&
+            tokenData.can_use &&
+            tokenData.token
+          ) {
+            voteToken = tokenData.token;
+            console.log("Using existing valid token:", voteToken);
+          } else {
+            throw new Error(tokenData.detail || "Failed to get vote token");
+          }
+
+          document.getElementById("tokenSuccess").classList.remove("hidden");
+          document.getElementById("getTokenSection").classList.add("hidden");
+          document.getElementById("castVoteSection").classList.remove("hidden");
+
+          displayCandidates();
+        } catch (error) {
+          showError("Failed to get vote token: " + error.message);
+          document.getElementById("getTokenBtn").disabled = false;
+        }
+      }
+
+      // Display candidates from all lists
+      function displayCandidates() {
+        const candidatesList = document.getElementById("candidatesList");
+        candidatesList.innerHTML = "";
+
+        // Show total selections counter
+        const totalSelected = getSelectedCandidates().length;
+        const counterDiv = document.createElement("div");
+        counterDiv.style.marginBottom = "1rem";
+        counterDiv.style.padding = "0.75rem";
+        counterDiv.style.background = "#f1f5f9";
+        counterDiv.style.borderRadius = "0.5rem";
+        counterDiv.innerHTML = `<strong>Selected: ${totalSelected}/15 candidates</strong>`;
+        candidatesList.appendChild(counterDiv);
+
+        // Group candidates by list
+        const groupedByList = {};
+        allCandidates.forEach((candidate) => {
+          if (!groupedByList[candidate.listName]) {
+            groupedByList[candidate.listName] = [];
+          }
+          groupedByList[candidate.listName].push(candidate);
+        });
+
+        // Display candidates grouped by list
+        Object.keys(groupedByList).forEach((listName) => {
+          const listHeader = document.createElement("h4");
+          listHeader.textContent = listName;
+          listHeader.style.marginTop = "1.5rem";
+          listHeader.style.marginBottom = "0.75rem";
+          listHeader.style.color = "#475569";
+          candidatesList.appendChild(listHeader);
+
+          groupedByList[listName].forEach((candidate) => {
+            const div = document.createElement("div");
+            div.className = "candidate-card";
+            div.innerHTML = `
+                      <div class="candidate-info">
+                          <h3>${candidate.name}</h3>
+                          <p style="font-size: 0.85rem; color: #64748b;">${candidate.address}</p>
+                      </div>
+                      <div class="vote-controls">
+                          <input 
+                            type="checkbox" 
+                            class="candidate-checkbox" 
+                            id="checkbox${candidate.id}"
+                            data-candidate-id="${candidate.id}"
+                            onchange="handleCheckboxChange(${candidate.id})"
+                          />
+                      </div>
+                  `;
+            candidatesList.appendChild(div);
+          });
+        });
+      }
+
+      // Get selected candidates
+      function getSelectedCandidates() {
+        const checkboxes = document.querySelectorAll(
+          ".candidate-checkbox:checked"
+        );
+        return Array.from(checkboxes).map((cb) =>
+          parseInt(cb.dataset.candidateId)
+        );
+      }
+
+      // Handle checkbox change
+      function handleCheckboxChange(candidateId) {
+        const selectedCandidates = getSelectedCandidates();
+
+        if (selectedCandidates.length > 15) {
+          showError("You can select up to 15 candidates maximum");
+          document.getElementById(`checkbox${candidateId}`).checked = false;
+          return;
+        }
+
+        // Update counter
+        const totalSelected = selectedCandidates.length;
+        const counterDiv = document.querySelector(
+          "#candidatesList > div:first-child"
+        );
+        if (counterDiv) {
+          counterDiv.innerHTML = `<strong>Selected: ${totalSelected}/15 candidates</strong>`;
+        }
+
+        showError(); // Clear any previous error
+      }
+
+      // Submit vote
+      async function submitVote() {
+        try {
+          document.getElementById("submitVoteBtn").disabled = true;
+          showError();
+
+          // Get selected candidate IDs from checkboxes
+          const selectedCandidateIds = getSelectedCandidates();
+
+          if (selectedCandidateIds.length === 0) {
+            throw new Error("Please select at least one candidate");
+          }
+
+          // Create arrays for all candidates: 1 for selected, 0 for not selected
+          const candidateIds = allCandidates.map((c) => c.id);
+          const candidateVotes = allCandidates.map((c) =>
+            selectedCandidateIds.includes(c.id) ? 1 : 0
+          );
+
+          // Build headers with auth token
+          const headers = { "Content-Type": "application/json" };
+          if (currentVoter?.access_token) {
+            headers["Authorization"] = `Bearer ${currentVoter.access_token}`;
+          }
+
+          // Use voter's Ethereum address
+          const ethAddress =
+            userAddress || currentVoter.address || currentVoter.eth_address;
+
+          console.log("Submitting vote:", {
+            election_id: currentElection.id,
+            candidate_ids: candidateIds,
+            candidate_votes: candidateVotes,
+            token: voteToken,
+            eth_address: ethAddress,
+          });
+
+          const response = await fetch(`${API_BASE}/api/votes/submit-simple`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              election_id: currentElection.id,
+              candidate_ids: candidateIds,
+              candidate_votes: candidateVotes,
+              token: voteToken,
+              eth_address: ethAddress,
+            }),
+          });
+
+          const data = await response.json();
+
+          if (!response.ok) {
+            // Provide clear error messages based on response
+            let errorMsg = data.detail || "Failed to submit vote";
+
+            if (errorMsg.includes("already voted")) {
+              errorMsg =
+                "You have already voted in this election. You cannot vote twice.";
+            } else if (errorMsg.includes("deadline")) {
+              errorMsg =
+                "The election deadline has passed. Voting is no longer available.";
+            } else if (errorMsg.includes("not found")) {
+              errorMsg = "You are not registered as a voter for this election.";
+            } else if (errorMsg.includes("already used")) {
+              errorMsg =
+                "This vote token has already been used. Please get a new token.";
+            }
+
+            throw new Error(errorMsg);
+          }
+
+          // Store vote information
+          const voteInfo = {
+            tx_hash: data.tx_hash,
+            block_number: data.block_number,
+            election_id: currentElection.id,
+            timestamp: new Date().toISOString(),
+          };
+          localStorage.setItem(
+            `vote_${currentElection.id}`,
+            JSON.stringify(voteInfo)
+          );
+
+          // Mark this voter as having voted
+          if (currentVoter) {
+            currentVoter.has_voted = true;
+            localStorage.setItem("voterSession", JSON.stringify(currentVoter));
+          }
+
+          // Show success with transaction hash
+          document.getElementById("castVoteSection").classList.add("hidden");
+          document.getElementById("successSection").classList.remove("hidden");
+
+          const voteDetails = document.getElementById("voteDetails");
+          voteDetails.innerHTML = `
+            <strong>Transaction Hash:</strong> ${data.tx_hash}<br>
+            <strong>Block Number:</strong> ${data.block_number || "Pending"}<br>
+            <strong>Gas Used:</strong> ${data.gas_used || "N/A"}<br>
+            <strong>Confirmed:</strong> ${data.confirmed ? "Yes" : "No"}<br>
+            <br><small style="color: #64748b;">You can view this transaction on the blockchain explorer.</small>
+          `;
+        } catch (error) {
+          showError("Failed to submit vote: " + error.message);
+          document.getElementById("submitVoteBtn").disabled = false;
+        }
+      }
+
+      // Show error
+      function showError(message = "") {
+        const errorDiv = document.getElementById("errorSection");
+        const errorMsg = document.getElementById("errorMessage");
+
+        if (message) {
+          errorMsg.textContent = message;
+          errorDiv.classList.remove("hidden");
+        } else {
+          errorDiv.classList.add("hidden");
+        }
+      }
+
+      // Load elections when page loads
+      loadElections();
+    </script>
+  </body>
+</html>

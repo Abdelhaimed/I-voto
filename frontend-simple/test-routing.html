@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ZK-Voto - Routing Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .btn {
+            background: #3b82f6;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        .btn:hover {
+            background: #1d4ed8;
+        }
+        .info {
+            background: #f0f9ff;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 20px 0;
+        }
+        .test-section {
+            margin: 20px 0;
+            padding: 15px;
+            border: 1px solid #e5e7eb;
+            border-radius: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🧪 Routing System Test</h1>
+        
+        <div class="info" id="userInfo">
+            Loading user information...
+        </div>
+
+        <div class="test-section">
+            <h3>Current User Status</h3>
+            <p id="userStatus">Checking...</p>
+        </div>
+
+        <div class="test-section">
+            <h3>Routing Tests</h3>
+            <button class="btn" onclick="testCurrentPage()">Check Current Page</button>
+            <button class="btn" onclick="testPermissions()">Check Permissions</button>
+            <button class="btn" onclick="testRedirect()">Test Redirect</button>
+        </div>
+
+        <div class="test-section">
+            <h3>Quick Actions</h3>
+            <button class="btn" onclick="setSuperAdmin()">Set as Super Admin</button>
+            <button class="btn" onclick="setVoter()">Set as Voter</button>
+            <button class="btn" onclick="setCandidate()">Set as Candidate</button>
+            <button class="btn" onclick="clearAuth()">Clear Auth</button>
+        </div>
+
+        <div class="test-section">
+            <h3>Navigation</h3>
+            <button class="btn" onclick="goToLogin()">Go to Login</button>
+            <button class="btn" onclick="goToAdmin()">Go to Admin</button>
+            <button class="btn" onclick="goToVoter()">Go to Voter</button>
+            <button class="btn" onclick="goToCandidate()">Go to Candidate</button>
+        </div>
+    </div>
+
+    <script src="routing.js"></script>
+    <script>
+        function loadUserInfo() {
+            const userInfo = document.getElementById('userInfo');
+            const userStatus = document.getElementById('userStatus');
+            
+            if (window.authRouter) {
+                const user = window.authRouter.getUserDisplayInfo();
+                if (user) {
+                    userInfo.innerHTML = `
+                        <h3>Current User</h3>
+                        <p><strong>Name:</strong> ${user.displayName}</p>
+                        <p><strong>Email:</strong> ${user.email}</p>
+                        <p><strong>Type:</strong> ${user.userType}</p>
+                        <p><strong>Roles:</strong> ${user.roles.join(', ')}</p>
+                    `;
+                    
+                    userStatus.innerHTML = `
+                        <p><strong>Should be on:</strong> ${window.authRouter.getRouteForUser()}</p>
+                        <p><strong>On correct page:</strong> ${window.authRouter.isOnCorrectPage() ? 'Yes' : 'No'}</p>
+                        <p><strong>Has permission:</strong> ${window.authRouter.hasPermissionForCurrentPage() ? 'Yes' : 'No'}</p>
+                    `;
+                } else {
+                    userInfo.innerHTML = '<p>No user logged in</p>';
+                    userStatus.innerHTML = '<p>No user data available</p>';
+                }
+            } else {
+                userInfo.innerHTML = '<p>Routing system not loaded</p>';
+            }
+        }
+
+        function testCurrentPage() {
+            if (window.authRouter) {
+                const currentPage = window.location.pathname.split('/').pop();
+                const correctPage = window.authRouter.getRouteForUser();
+                alert(`Current page: ${currentPage}\nShould be on: ${correctPage}\nCorrect: ${currentPage === correctPage}`);
+            }
+        }
+
+        function testPermissions() {
+            if (window.authRouter) {
+                const hasPermission = window.authRouter.hasPermissionForCurrentPage();
+                alert(`Has permission for current page: ${hasPermission ? 'Yes' : 'No'}`);
+            }
+        }
+
+        function testRedirect() {
+            if (window.authRouter) {
+                window.authRouter.redirectUser();
+            }
+        }
+
+        function setSuperAdmin() {
+            localStorage.setItem('adminToken', 'test-token');
+            localStorage.setItem('adminUser', JSON.stringify({
+                id: 1,
+                email: 'admin@test.com',
+                user_type: 'super_admin',
+                roles: ['super_admin']
+            }));
+            loadUserInfo();
+        }
+
+        function setVoter() {
+            localStorage.setItem('adminToken', 'test-token');
+            localStorage.setItem('adminUser', JSON.stringify({
+                id: 2,
+                email: 'voter@test.com',
+                user_type: 'voter',
+                roles: ['voter']
+            }));
+            loadUserInfo();
+        }
+
+        function setCandidate() {
+            localStorage.setItem('adminToken', 'test-token');
+            localStorage.setItem('adminUser', JSON.stringify({
+                id: 3,
+                email: 'candidate@test.com',
+                user_type: 'candidate',
+                roles: ['candidate']
+            }));
+            loadUserInfo();
+        }
+
+        function clearAuth() {
+            localStorage.removeItem('adminToken');
+            localStorage.removeItem('adminUser');
+            loadUserInfo();
+        }
+
+        function goToLogin() { window.location.href = 'login.html'; }
+        function goToAdmin() { window.location.href = 'admin.html'; }
+        function goToVoter() { window.location.href = 'index.html'; }
+        function goToCandidate() { window.location.href = 'candidate.html'; }
+
+        // Load user info on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            loadUserInfo();
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,5 @@
+{
+  "message": "localhost:8000 wants you to sign in with your Ethereum account:\n0x1Be31A94361a391bBaFB2a4CCd704F57dc04d4bb\n\nSign in with Ethereum to the zk-voto app.\n\nURI: http://localhost:8000\nVersion: 1\nChain ID: 1\nNonce: 1AnLnSRTzjpsUWeV67VIKJFBVo8PFJd8UgpdP5Qzs_g\nIssued At: 2025-09-29T10:39:08.787422+00:00\nExpiration Time: 2025-09-29T10:49:08.787422+00:00",
+  "signature": "009348863b13961fcd956de72f6e315055247153f35d09e118de33423b6071c516a50e67753a77ced129bfa1ab8a2a6638354c7545c5024e3cd022722c436a341b",
+  "address": "0x1Be31A94361a391bBaFB2a4CCd704F57dc04d4bb"
+}

@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+   <head>
+     <meta charset="utf-8" />
+     <meta name="viewport" content="width=device-width, initial-scale=1" />
+     <title>ZK-Voto - Secure Voting System</title>
+     %sveltekit.head%
+     <script>
+       // Global polyfills for browser compatibility - MUST run first
+       (function() {
+         // Ensure globalThis exists
+         if (typeof globalThis === 'undefined') {
+           window.globalThis = window;
+         }
+         
+         // Set up global variable
+         if (typeof global === 'undefined') {
+           window.global = window;
+           var global = window;
+         }
+         
+         // Set up process object
+         if (typeof process === 'undefined') {
+           window.process = { 
+             env: {},
+             browser: true,
+             version: ''
+           };
+           var process = window.process;
+         }
+         
+         // Make sure global is available in all scopes
+         if (typeof global === 'undefined') {
+           var global = window;
+         }
+       })();
+     </script>
+     <script>
+       // Fix for SvelteKit's [object global] syntax error
+       (function() {
+         // Override the problematic assignment by intercepting script execution
+         const originalCreateElement = document.createElement;
+         document.createElement = function(tagName) {
+           const element = originalCreateElement.call(this, tagName);
+           if (tagName === 'script') {
+             const originalTextContent = Object.getOwnPropertyDescriptor(Element.prototype, 'textContent');
+             Object.defineProperty(element, 'textContent', {
+               get: originalTextContent.get,
+               set: function(value) {
+                 // Fix the [object global] syntax error
+                 const fixedValue = value.replace(/\[object global\]/g, 'global');
+                 originalTextContent.set.call(this, fixedValue);
+               }
+             });
+           }
+           return element;
+         };
+       })();
+     </script>
+   </head>
+  <body data-sveltekit-preload-data="hover">
+    <div style="display: contents">%sveltekit.body%</div>
+  </body>
+</html>

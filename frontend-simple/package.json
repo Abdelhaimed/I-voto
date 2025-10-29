@@ -1,0 +1,22 @@
+{
+  "name": "zk-voto-simple-frontend",
+  "version": "1.0.0",
+  "description": "Simple frontend for ZK-Voto voting system",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.18.2"
+  },
+  "keywords": [
+    "voting",
+    "blockchain",
+    "metamask",
+    "ethereum"
+  ],
+  "author": "ZK-Voto Team",
+  "license": "MIT"
+}

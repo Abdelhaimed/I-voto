@@ -1,0 +1,128 @@
+version: "3.8"
+
+services:
+  db:
+    image: postgres:latest
+    container_name: zk-voto-db
+    environment:
+      POSTGRES_USER: root
+      POSTGRES_PASSWORD: hama123*
+      POSTGRES_DB: ivoto
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - app-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U root -d ivoto"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build: ./backend
+    command:
+      [
+        "/app/wait-for-it.sh",
+        "db:5432",
+        "--",
+        "uvicorn",
+        "app:app",
+        "--host",
+        "0.0.0.0",
+        "--port",
+        "8000",
+        "--reload"
+      ]
+    container_name: zk-voto-backend
+    ports:
+      - "8000:8000"
+    env_file:
+      - docker.env
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - app-network
+    volumes:
+      - ./backend:/app
+      - /app/__pycache__
+
+  # Ganache for blockchain testing
+  ganache:
+    image: trufflesuite/ganache-cli:latest
+    container_name: zk-voto-ganache
+    command: >
+      --host 0.0.0.0
+      --port 8545
+      --networkId 1337
+      --gasLimit 6721975
+      --gasPrice 20000000000
+      --accounts 10
+      --defaultBalanceEther 100
+      --deterministic
+      --mnemonic "candy maple cake sugar pudding cream honey rich smooth crumble sweet treat"
+      --db /data/ganache-db
+    ports:
+      - "8545:8545"
+    volumes:
+      - ganache_data:/data
+    networks:
+      - app-network
+    healthcheck:
+      test: ["CMD", "nc", "-z", "localhost", "8545"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  frontend:
+    build: ./frontend-simple
+    container_name: zk-voto-frontend
+    ports:
+      - "3000:3000"
+    depends_on:
+      backend:
+        condition: service_started
+    networks:
+      - app-network
+
+  test:
+    build: ./backend
+    command: >
+      sh -c "
+        echo 'Waiting for database...' &&
+        /app/wait-for-it.sh db:5432 --timeout=30 --strict -- &&
+        echo 'Waiting for Ganache...' &&
+        /app/wait-for-it.sh ganache:8545 --timeout=30 --strict -- &&
+        echo 'Setting up test database...' &&
+        python tests/setup_test_db.py &&
+        echo 'Running all tests...' &&
+        pytest tests/ -v --tb=short
+      "
+    environment:
+      - DB_USER=root
+      - DB_PASSWORD=hama123*
+      - DB_HOST=db
+      - DB_PORT=5432
+      - DB_NAME=ivoto_test
+      - GANACHE_URL=http://ganache:8545
+      - PYTHONPATH=/app
+    depends_on:
+      db:
+        condition: service_healthy
+      ganache:
+        condition: service_healthy
+    networks:
+      - app-network
+    volumes:
+      - ./backend:/app
+      - /app/__pycache__
+
+volumes:
+  postgres_data:
+  ganache_data:
+
+networks:
+  app-network:
+    driver: bridge

@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Transaction Viewer - Ganache</title>
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 20px;
+        background: #f5f5f5;
+      }
+      .container {
+        background: white;
+        padding: 20px;
+        border-radius: 8px;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        margin-bottom: 20px;
+      }
+      h1 {
+        color: #333;
+      }
+      .input-group {
+        margin-bottom: 15px;
+      }
+      label {
+        display: block;
+        margin-bottom: 5px;
+        font-weight: bold;
+      }
+      input {
+        width: 100%;
+        padding: 8px;
+        border: 1px solid #ddd;
+        border-radius: 4px;
+        font-size: 14px;
+      }
+      button {
+        background: #4caf50;
+        color: white;
+        padding: 10px 20px;
+        border: none;
+        border-radius: 4px;
+        cursor: pointer;
+        font-size: 14px;
+      }
+      button:hover {
+        background: #45a049;
+      }
+      .result {
+        margin-top: 20px;
+        padding: 15px;
+        background: #f9f9f9;
+        border-radius: 4px;
+        white-space: pre-wrap;
+        font-family: monospace;
+        font-size: 12px;
+      }
+      .error {
+        background: #ffebee;
+        color: #c62828;
+        border-left: 4px solid #c62828;
+      }
+      .success {
+        background: #e8f5e9;
+        color: #2e7d32;
+        border-left: 4px solid #2e7d32;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <h1>🔍 Ganache Transaction Viewer</h1>
+      <div class="input-group">
+        <label for="txHash">Transaction Hash:</label>
+        <input
+          type="text"
+          id="txHash"
+          value="0xda40a1c0181f6a8067b3f13bc6e3f0231725c1d5df9e91901281d6c2d3b6d9ba"
+          placeholder="0x..."
+        />
+      </div>
+      <div class="input-group">
+        <label for="rpcUrl">RPC URL:</label>
+        <input
+          type="text"
+          id="rpcUrl"
+          value="http://localhost:8545"
+          placeholder="http://localhost:8545"
+        />
+      </div>
+      <button onclick="viewTransaction()">View Transaction</button>
+
+      <div id="result"></div>
+    </div>
+
+    <script>
+      async function viewTransaction() {
+        const txHash = document.getElementById("txHash").value;
+        const rpcUrl = document.getElementById("rpcUrl").value;
+        const resultDiv = document.getElementById("result");
+
+        resultDiv.innerHTML = "Loading...";
+
+        try {
+          // Get transaction receipt
+          const receiptResponse = await fetch(rpcUrl, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              jsonrpc: "2.0",
+              method: "eth_getTransactionReceipt",
+              params: [txHash],
+              id: 1,
+            }),
+          });
+
+          const receiptData = await receiptResponse.json();
+
+          // Get full transaction details
+          const txResponse = await fetch(rpcUrl, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              jsonrpc: "2.0",
+              method: "eth_getTransactionByHash",
+              params: [txHash],
+              id: 1,
+            }),
+          });
+
+          const txData = await txResponse.json();
+
+          // Get block details
+          let blockInfo = "";
+          if (receiptData.result && receiptData.result.blockNumber) {
+            const blockResponse = await fetch(rpcUrl, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                jsonrpc: "2.0",
+                method: "eth_getBlockByNumber",
+                params: [receiptData.result.blockNumber, false],
+                id: 1,
+              }),
+            });
+            const blockData = await blockResponse.json();
+            blockInfo = `Block Timestamp: ${parseInt(
+              blockData.result.timestamp,
+              16
+            )}\n`;
+          }
+
+          // Format the result
+          const output = `
+═══════════════════════════════════════════════════════════
+  TRANSACTION RECEIPT
+═══════════════════════════════════════════════════════════
+
+Transaction Hash: ${txHash}
+Status: ${receiptData.result ? "✅ Success" : "❌ Failed"}
+${blockInfo}
+From: ${txData.result.from}
+To: ${txData.result.to || "Contract Creation"}
+Value: ${parseInt(txData.result.value, 16) / 1e18} ETH
+Gas Limit: ${parseInt(txData.result.gas, 16)}
+${
+  receiptData.result
+    ? `Gas Used: ${parseInt(receiptData.result.gasUsed, 16)}`
+    : ""
+}
+Gas Price: ${parseInt(txData.result.gasPrice, 16) / 1e9} Gwei
+Nonce: ${parseInt(txData.result.nonce, 16)}
+
+═══════════════════════════════════════════════════════════
+  BLOCKCHAIN DATA
+═══════════════════════════════════════════════════════════
+
+${
+  txData.result
+    ? JSON.stringify(txData.result, null, 2)
+    : "Transaction not found"
+}
+                `.trim();
+
+          resultDiv.className = "result success";
+          resultDiv.textContent = output;
+        } catch (error) {
+          resultDiv.className = "result error";
+          resultDiv.textContent = `Error: ${error.message}\n\nMake sure Ganache is running on ${rpcUrl}`;
+        }
+      }
+
+      // Auto-load on page load
+      window.onload = () => {
+        setTimeout(viewTransaction, 500);
+      };
+    </script>
+  </body>
+</html>

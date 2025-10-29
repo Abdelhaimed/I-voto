@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Debug Connect Wallet</title>
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        max-width: 800px;
+        margin: 50px auto;
+        padding: 20px;
+      }
+      .btn {
+        background: #3b82f6;
+        color: white;
+        padding: 10px 20px;
+        border: none;
+        border-radius: 5px;
+        cursor: pointer;
+        margin: 5px;
+      }
+      .btn:hover {
+        background: #1d4ed8;
+      }
+      pre {
+        background: #1f2937;
+        color: #f9fafb;
+        padding: 15px;
+        border-radius: 5px;
+        overflow-x: auto;
+        margin: 10px 0;
+      }
+      .section {
+        margin: 20px 0;
+        padding: 15px;
+        border: 1px solid #e5e7eb;
+        border-radius: 5px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>🔍 Debug Connect Wallet</h1>
+
+    <div class="section">
+      <h3>Current localStorage Data</h3>
+      <pre id="localStorageData">Loading...</pre>
+    </div>
+
+    <div class="section">
+      <h3>Test Connect Wallet</h3>
+      <button class="btn" onclick="testConnectWallet()">
+        Test Connect Wallet
+      </button>
+      <button class="btn" onclick="clearData()">Clear Data</button>
+      <button class="btn" onclick="refreshData()">Refresh Data</button>
+    </div>
+
+    <div class="section">
+      <h3>Test Authentication Response</h3>
+      <button class="btn" onclick="testAuth()">Test Auth with Backend</button>
+      <pre id="authResult">Click "Test Auth with Backend" to see result</pre>
+    </div>
+
+    <script>
+      const API_BASE = "http://localhost:8000";
+
+      function refreshData() {
+        const token = localStorage.getItem("adminToken");
+        const user = localStorage.getItem("adminUser");
+
+        document.getElementById("localStorageData").textContent =
+          JSON.stringify(
+            {
+              token: token ? token.substring(0, 50) + "..." : "null",
+              user: user ? JSON.parse(user) : "null",
+            },
+            null,
+            2
+          );
+      }
+
+      async function testConnectWallet() {
+        try {
+          console.log("Testing Connect Wallet...");
+
+          // Check if MetaMask is available
+          if (typeof window.ethereum === "undefined") {
+            alert("MetaMask is not installed!");
+            return;
+          }
+
+          // Request account access
+          const accounts = await window.ethereum.request({
+            method: "eth_requestAccounts",
+          });
+
+          if (accounts.length === 0) {
+            alert("No accounts found!");
+            return;
+          }
+
+          const userAddress = accounts[0];
+          console.log("Connected account:", userAddress);
+
+          // Get chain ID
+          const chainId = await window.ethereum.request({
+            method: "eth_chainId",
+          });
+          console.log("Chain ID:", chainId);
+
+          // Check if connected to correct network
+          if (chainId !== "0x539") {
+            alert("Please switch to Ganache network (Chain ID: 1337)");
+            return;
+          }
+
+          // Perform SIWE authentication
+          await performSIWE(userAddress);
+
+          refreshData();
+          alert("Connect Wallet test completed! Check the data above.");
+        } catch (error) {
+          console.error("Connect Wallet error:", error);
+          alert("Error: " + error.message);
+        }
+      }
+
+      async function performSIWE(userAddress) {
+        try {
+          console.log("Performing SIWE authentication...");
+
+          // Step 1: Get nonce from backend
+          const nonceResponse = await fetch(`${API_BASE}/api/auth/siwe/nonce`, {
+            method: "GET",
+            headers: {
+              "Content-Type": "application/json",
+            },
+          });
+
+          if (!nonceResponse.ok) {
+            throw new Error("Failed to get nonce from server");
+          }
+
+          const { nonce } = await nonceResponse.json();
+          console.log("Received nonce:", nonce);
+
+          // Step 2: Create SIWE message
+          const domain = window.location.host;
+          const message = `${domain} wants you to sign in with your Ethereum account:
+${userAddress}
+
+Welcome to ZK-Voto - Secure Voting System
+
+URI: ${window.location.origin}
+Version: 1
+Chain ID: 1337
+Nonce: ${nonce}
+Issued At: ${new Date().toISOString()}
+Expiration Time: ${new Date(Date.now() + 5 * 60 * 1000).toISOString()}`;
+
+          console.log("SIWE Message:", message);
+
+          // Step 3: Sign message with MetaMask
+          const signature = await window.ethereum.request({
+            method: "personal_sign",
+            params: [message, userAddress],
+          });
+
+          console.log("Signature:", signature);
+
+          // Step 4: Verify signature with backend
+          const verifyResponse = await fetch(
+            `${API_BASE}/api/auth/siwe/verify`,
+            {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify({
+                address: userAddress,
+                message: message,
+                signature: signature,
+              }),
+            }
+          );
+
+          if (!verifyResponse.ok) {
+            const errorText = await verifyResponse.text();
+            throw new Error(`Failed to verify signature: ${errorText}`);
+          }
+
+          const responseData = await verifyResponse.json();
+          console.log("Backend response:", responseData);
+
+          // Store the data
+          const { access_token, user_id, email, user_type, roles } =
+            responseData;
+
+          localStorage.setItem("adminToken", access_token);
+          localStorage.setItem(
+            "adminUser",
+            JSON.stringify({
+              id: user_id,
+              email: email,
+              user_type: user_type,
+              roles: roles,
+            })
+          );
+
+          console.log("Authentication successful, data stored");
+        } catch (error) {
+          console.error("SIWE authentication error:", error);
+          throw error;
+        }
+      }
+
+      async function testAuth() {
+        try {
+          const response = await fetch(`${API_BASE}/api/auth/siwe/verify`, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              address: "0x627306090abab3a6e1400e9345bc60c78a8bef57",
+              message: `localhost:3000 wants you to sign in with your Ethereum account:
+0x627306090abab3a6e1400e9345bc60c78a8bef57
+
+Welcome to ZK-Voto - Secure Voting System
+
+URI: http://localhost:3000
+Version: 1
+Chain ID: 1337
+Nonce: 5i_oOJ6iFo1qn899PNg9tCBmRQOPfpF7Hut1kbYIWJU
+Issued At: 2025-10-14T11:39:08.179Z
+Expiration Time: 2025-10-14T11:44:08.179Z`,
+              signature:
+                "0x15d56898abafafb81f0802b5c2c434593a081f513c2e06e5c496ba01d146b6624ba1990471d7b54d6ba30719269d6ad13dda7aab82ee5776d015bbaed9c203b41c",
+            }),
+          });
+
+          const result = await response.json();
+          document.getElementById("authResult").textContent = JSON.stringify(
+            result,
+            null,
+            2
+          );
+        } catch (error) {
+          document.getElementById("authResult").textContent =
+            "Error: " + error.message;
+        }
+      }
+
+      function clearData() {
+        localStorage.removeItem("adminToken");
+        localStorage.removeItem("adminUser");
+        refreshData();
+      }
+
+      // Load data on page load
+      refreshData();
+    </script>
+  </body>
+</html>
+
+
+
+

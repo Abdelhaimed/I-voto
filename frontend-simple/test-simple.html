@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simple Test</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 600px; margin: 50px auto; padding: 20px; }
+        .btn { background: #3b82f6; color: white; padding: 10px 20px; border: none; border-radius: 5px; cursor: pointer; margin: 5px; }
+        .btn:hover { background: #1d4ed8; }
+        pre { background: #1f2937; color: #f9fafb; padding: 15px; border-radius: 5px; overflow-x: auto; }
+    </style>
+</head>
+<body>
+    <h1>🧪 Simple Routing Test</h1>
+    
+    <div>
+        <h3>Current Data:</h3>
+        <pre id="data">Loading...</pre>
+    </div>
+
+    <div>
+        <button class="btn" onclick="setSuperAdmin()">Set as Super Admin</button>
+        <button class="btn" onclick="testRouting()">Test Routing</button>
+        <button class="btn" onclick="goToAdmin()">Go to Admin</button>
+    </div>
+
+    <script>
+        function setSuperAdmin() {
+            localStorage.setItem('adminToken', 'test-token');
+            localStorage.setItem('adminUser', JSON.stringify({
+                id: 7,
+                email: '0x627306090abab3a6e1400e9345bc60c78a8bef57@metamask.local',
+                user_type: 'super_admin',
+                roles: ['super_admin']
+            }));
+            updateData();
+        }
+
+        function testRouting() {
+            const user = JSON.parse(localStorage.getItem('adminUser') || 'null');
+            const userType = user ? user.user_type : null;
+            
+            console.log('User:', user);
+            console.log('User Type:', userType);
+            
+            const routes = {
+                'super_admin': 'admin.html',
+                'org_admin': 'admin.html', 
+                'candidate': 'candidate.html',
+                'voter': 'index.html'
+            };
+            
+            const route = routes[userType] || 'index.html';
+            console.log('Should redirect to:', route);
+            
+            alert(`User Type: ${userType}\nShould redirect to: ${route}`);
+        }
+
+        function goToAdmin() {
+            window.location.href = 'admin.html';
+        }
+
+        function updateData() {
+            const token = localStorage.getItem('adminToken');
+            const user = localStorage.getItem('adminUser');
+            
+            document.getElementById('data').textContent = JSON.stringify({
+                token: token ? 'Present' : 'Missing',
+                user: user ? JSON.parse(user) : 'Missing'
+            }, null, 2);
+        }
+
+        // Load data on page load
+        updateData();
+    </script>
+</body>
+</html>

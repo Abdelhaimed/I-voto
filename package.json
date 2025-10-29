@@ -1,0 +1,13 @@
+{
+  "name": "zk-voto-truffle",
+  "version": "1.0.0",
+  "description": "Truffle and Ganache setup for zk-voto smart contracts",
+  "scripts": {
+    "ganache": "ganache-cli -p 7545",
+    "truffle:migrate": "truffle migrate --network development"
+  },
+  "devDependencies": {
+    "truffle": "^5.9.0",
+    "ganache-cli": "^6.12.2"
+  }
+}

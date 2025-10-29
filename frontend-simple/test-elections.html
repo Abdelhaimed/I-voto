@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Elections API</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 800px; margin: 50px auto; padding: 20px; }
+        .btn { background: #3b82f6; color: white; padding: 10px 20px; border: none; border-radius: 5px; cursor: pointer; margin: 5px; }
+        .btn:hover { background: #1d4ed8; }
+        pre { background: #1f2937; color: #f9fafb; padding: 15px; border-radius: 5px; overflow-x: auto; margin: 10px 0; }
+        .section { margin: 20px 0; padding: 15px; border: 1px solid #e5e7eb; border-radius: 5px; }
+        .success { color: #10b981; }
+        .error { color: #ef4444; }
+    </style>
+</head>
+<body>
+    <h1>🗳️ Test Elections API</h1>
+    
+    <div class="section">
+        <h3>Current Auth Status</h3>
+        <pre id="authStatus">Loading...</pre>
+    </div>
+
+    <div class="section">
+        <h3>Test Elections API</h3>
+        <button class="btn" onclick="testElectionsAPI()">Test Elections API</button>
+        <button class="btn" onclick="setSuperAdminToken()">Set Super Admin Token</button>
+        <pre id="electionsResult">Click "Test Elections API" to see result</pre>
+    </div>
+
+    <div class="section">
+        <h3>Test Other APIs</h3>
+        <button class="btn" onclick="testCandidatesAPI()">Test Candidates API</button>
+        <button class="btn" onclick="testVotersAPI()">Test Voters API</button>
+        <button class="btn" onclick="testVotesAPI()">Test Votes API</button>
+        <pre id="otherResults">Click any button above to see result</pre>
+    </div>
+
+    <script>
+        const API_BASE = "http://localhost:8000";
+
+        function checkAuthStatus() {
+            const token = localStorage.getItem('adminToken');
+            const user = localStorage.getItem('adminUser');
+            
+            document.getElementById('authStatus').textContent = JSON.stringify({
+                hasToken: !!token,
+                hasUser: !!user,
+                user: user ? JSON.parse(user) : null
+            }, null, 2);
+        }
+
+        function setSuperAdminToken() {
+            localStorage.setItem('adminToken', 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI3IiwiYXV0aF9tZXRob2QiOiJzaXdlIiwiZXRoX2FkZHJlc3MiOiIweDYyNzMwNjA5MGFiYWIzYTZlMTQwMGU5MzQ1YmM2MGM3OGE4YmVmNTciLCJyb2xlcyI6WyJzdXBlcl9hZG1pbiJdLCJpYXQiOjE3NjA0NDQyMDgsImV4cCI6MTc2MDQ0NjAwOH0.F-gsZm-wTekO1KanIxzqKqkBIjxuMRFk4MZopOTwbSA');
+            localStorage.setItem('adminUser', JSON.stringify({
+                id: 7,
+                email: '0x627306090abab3a6e1400e9345bc60c78a8bef57@metamask.local',
+                user_type: 'super_admin',
+                roles: ['super_admin']
+            }));
+            checkAuthStatus();
+        }
+
+        async function testElectionsAPI() {
+            try {
+                const token = localStorage.getItem('adminToken');
+                if (!token) {
+                    alert('Please set a token first');
+                    return;
+                }
+
+                const response = await fetch(`${API_BASE}/elections/`, {
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+
+                const result = await response.json();
+                document.getElementById('electionsResult').textContent = JSON.stringify(result, null, 2);
+                document.getElementById('electionsResult').className = 'success';
+            } catch (error) {
+                document.getElementById('electionsResult').textContent = "Error: " + error.message;
+                document.getElementById('electionsResult').className = 'error';
+            }
+        }
+
+        async function testCandidatesAPI() {
+            try {
+                const token = localStorage.getItem('adminToken');
+                if (!token) {
+                    alert('Please set a token first');
+                    return;
+                }
+
+                const response = await fetch(`${API_BASE}/candidates/`, {
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                const result = await response.json();
+                document.getElementById('otherResults').textContent = "Candidates API Result:\n" + JSON.stringify(result, null, 2);
+                document.getElementById('otherResults').className = 'success';
+            } catch (error) {
+                document.getElementById('otherResults').textContent = "Candidates API Error: " + error.message;
+                document.getElementById('otherResults').className = 'error';
+            }
+        }
+
+        async function testVotersAPI() {
+            try {
+                const token = localStorage.getItem('adminToken');
+                if (!token) {
+                    alert('Please set a token first');
+                    return;
+                }
+
+                const response = await fetch(`${API_BASE}/api/voters/voters/`, {
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                const result = await response.json();
+                document.getElementById('otherResults').textContent = "Voters API Result:\n" + JSON.stringify(result, null, 2);
+                document.getElementById('otherResults').className = 'success';
+            } catch (error) {
+                document.getElementById('otherResults').textContent = "Voters API Error: " + error.message;
+                document.getElementById('otherResults').className = 'error';
+            }
+        }
+
+        async function testVotesAPI() {
+            try {
+                const token = localStorage.getItem('adminToken');
+                if (!token) {
+                    alert('Please set a token first');
+                    return;
+                }
+
+                const response = await fetch(`${API_BASE}/votes`, {
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                const result = await response.json();
+                document.getElementById('otherResults').textContent = "Votes API Result:\n" + JSON.stringify(result, null, 2);
+                document.getElementById('otherResults').className = 'success';
+            } catch (error) {
+                document.getElementById('otherResults').textContent = "Votes API Error: " + error.message;
+                document.getElementById('otherResults').className = 'error';
+            }
+        }
+
+        // Load auth status on page load
+        checkAuthStatus();
+    </script>
+</body>
+</html>
+
+
+
+

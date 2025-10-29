@@ -1,0 +1,183 @@
+version: "3.8"
+
+services:
+  # Test Database
+  test-db:
+    image: postgres:latest
+    container_name: zk-voto-test-db
+    environment:
+      POSTGRES_USER: root
+      POSTGRES_PASSWORD: hama123*
+      POSTGRES_DB: ivoto_test
+    ports:
+      - "5433:5432"
+    volumes:
+      - test_postgres_data:/var/lib/postgresql/data
+    networks:
+      - test-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U root -d ivoto_test"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # Ganache for blockchain testing
+  ganache:
+    image: trufflesuite/ganache-cli:latest
+    container_name: zk-voto-ganache
+    command: >
+      --host 0.0.0.0
+      --port 8545
+      --networkId 1337
+      --gasLimit 6721975
+      --gasPrice 20000000000
+      --accounts 10
+      --defaultBalanceEther 100
+      --deterministic
+      --mnemonic "candy maple cake sugar pudding cream honey rich smooth crumble sweet treat"
+      --db /data/ganache-db
+    ports:
+      - "8545:8545"
+    volumes:
+      - ganache_data:/data
+    networks:
+      - test-network
+    healthcheck:
+      test: ["CMD", "nc", "-z", "localhost", "8545"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # Test Backend Service
+  test-backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: zk-voto-test-backend
+    command: >
+      sh -c "
+        echo 'Installing clean test dependencies...' &&
+        pip install -r tests/requirements-clean.txt &&
+        echo 'Waiting for database...' &&
+        /app/wait-for-it.sh test-db:5432 --timeout=30 --strict -- &&
+        echo 'Setting up test database...' &&
+        python tests/setup_test_db.py &&
+        echo 'Running isolated tests...' &&
+        python -m pytest tests/test_isolated.py -v --tb=short --ignore=tests/conftest.py
+      "
+    environment:
+      - DB_USER=root
+      - DB_PASSWORD=hama123*
+      - DB_HOST=test-db
+      - DB_PORT=5432
+      - DB_NAME=ivoto_test
+      - PYTHONPATH=/app
+    depends_on:
+      test-db:
+        condition: service_healthy
+    networks:
+      - test-network
+    volumes:
+      - ./backend:/app
+      - /app/__pycache__
+
+  # Unit Tests Only
+  unit-tests:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: zk-voto-unit-tests
+    command: >
+      sh -c "
+        echo 'Installing clean test dependencies...' &&
+        pip install -r tests/requirements-clean.txt &&
+        echo 'Waiting for database...' &&
+        /app/wait-for-it.sh test-db:5432 --timeout=30 --strict -- &&
+        echo 'Setting up test database...' &&
+        python tests/setup_test_db.py &&
+        echo 'Running isolated tests...' &&
+        python -m pytest tests/test_isolated.py -v --tb=short --ignore=tests/conftest.py
+      "
+    environment:
+      - DB_USER=root
+      - DB_PASSWORD=hama123*
+      - DB_HOST=test-db
+      - DB_PORT=5432
+      - DB_NAME=ivoto_test
+      - PYTHONPATH=/app
+    depends_on:
+      test-db:
+        condition: service_healthy
+    networks:
+      - test-network
+    volumes:
+      - ./backend:/app
+      - /app/__pycache__
+
+  # Integration Tests Only
+  integration-tests:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: zk-voto-integration-tests
+    command: >
+      sh -c "
+        echo 'Installing clean test dependencies...' &&
+        pip install -r tests/requirements-clean.txt &&
+        echo 'Waiting for database...' &&
+        /app/wait-for-it.sh test-db:5432 --timeout=30 --strict -- &&
+        echo 'Setting up test database...' &&
+        python tests/setup_test_db.py &&
+        echo 'Running integration tests...' &&
+        pytest tests/integration/ -v --tb=short
+      "
+    environment:
+      - DB_USER=root
+      - DB_PASSWORD=hama123*
+      - DB_HOST=test-db
+      - DB_PORT=5432
+      - DB_NAME=ivoto_test
+      - PYTHONPATH=/app
+    depends_on:
+      test-db:
+        condition: service_healthy
+    networks:
+      - test-network
+    volumes:
+      - ./backend:/app
+      - /app/__pycache__
+
+  # Blockchain Tests
+  blockchain-tests:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: zk-voto-blockchain-tests
+    command: >
+      sh -c "
+        echo 'Waiting for Ganache...' &&
+        /app/wait-for-it.sh ganache:8545 --timeout=30 --strict -- &&
+        echo 'Installing web3...' &&
+        pip install web3 &&
+        echo 'Running blockchain tests...' &&
+        pytest tests/blockchain/ -v --tb=short
+      "
+    environment:
+      - GANACHE_URL=http://ganache:8545
+      - PYTHONPATH=/app
+    depends_on:
+      ganache:
+        condition: service_healthy
+    networks:
+      - test-network
+    volumes:
+      - ./backend:/app
+      - /app/__pycache__
+
+volumes:
+  test_postgres_data:
+  ganache_data:
+
+networks:
+  test-network:
+    driver: bridge

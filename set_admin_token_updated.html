@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Set Admin Token - Updated</title>
+</head>
+<body>
+    <h1>Set Admin Token - Updated</h1>
+    <p>This will set the NEW admin token in localStorage for testing.</p>
+    <button onclick="setToken()">Set NEW Admin Token</button>
+    <button onclick="testAPI()">Test API</button>
+    <button onclick="testAllEndpoints()">Test All Endpoints</button>
+    <div id="result"></div>
+
+    <script>
+        const ADMIN_TOKEN = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMyIsImF1dGhfbWV0aG9kIjoicGFzc3dvcmQiLCJldGhfYWRkcmVzcyI6bnVsbCwicm9sZXMiOlsic3VwZXJfYWRtaW4iXSwiaWF0IjoxNzYwMDAzMDg2LCJleHAiOjE3NjAwMDQ4ODZ9.lKXaE0N3hXaD5G8JuI0q_Tu9PElcVjts620JQe6Krxs";
+        
+        function setToken() {
+            localStorage.setItem("adminToken", ADMIN_TOKEN);
+            localStorage.setItem("adminUser", JSON.stringify({
+                id: 13,
+                email: "admin@0x627306.com",
+                user_type: "super_admin",
+                roles: ["super_admin"]
+            }));
+            document.getElementById("result").innerHTML = "✅ NEW Admin token set successfully!";
+        }
+        
+        async function testAPI() {
+            try {
+                const response = await fetch("http://localhost:8000/api/organizations/", {
+                    headers: {
+                        "Authorization": `Bearer ${ADMIN_TOKEN}`,
+                        "Content-Type": "application/json"
+                    }
+                });
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    document.getElementById("result").innerHTML = `✅ Organizations API Test Successful! Found ${data.length} organizations.`;
+                } else {
+                    document.getElementById("result").innerHTML = `❌ Organizations API Test Failed: ${response.status}`;
+                }
+            } catch (error) {
+                document.getElementById("result").innerHTML = `❌ Organizations API Test Error: ${error.message}`;
+            }
+        }
+        
+        async function testAllEndpoints() {
+            const results = [];
+            
+            // Test organizations
+            try {
+                const orgResponse = await fetch("http://localhost:8000/api/organizations/", {
+                    headers: {
+                        "Authorization": `Bearer ${ADMIN_TOKEN}`,
+                        "Content-Type": "application/json"
+                    }
+                });
+                results.push(`Organizations: ${orgResponse.ok ? '✅' : '❌'} ${orgResponse.status}`);
+            } catch (error) {
+                results.push(`Organizations: ❌ Error`);
+            }
+            
+            // Test auth/me
+            try {
+                const authResponse = await fetch(`http://localhost:8000/api/auth/me?token=${ADMIN_TOKEN}`, {
+                    headers: {
+                        "Content-Type": "application/json"
+                    }
+                });
+                results.push(`Auth/Me: ${authResponse.ok ? '✅' : '❌'} ${authResponse.status}`);
+            } catch (error) {
+                results.push(`Auth/Me: ❌ Error`);
+            }
+            
+            // Test elections
+            try {
+                const electionsResponse = await fetch("http://localhost:8000/elections/", {
+                    headers: {
+                        "Authorization": `Bearer ${ADMIN_TOKEN}`,
+                        "Content-Type": "application/json"
+                    }
+                });
+                results.push(`Elections: ${electionsResponse.ok ? '✅' : '❌'} ${electionsResponse.status}`);
+            } catch (error) {
+                results.push(`Elections: ❌ Error`);
+            }
+            
+            // Test candidates
+            try {
+                const candidatesResponse = await fetch("http://localhost:8000/candidates/", {
+                    headers: {
+                        "Authorization": `Bearer ${ADMIN_TOKEN}`,
+                        "Content-Type": "application/json"
+                    }
+                });
+                results.push(`Candidates: ${candidatesResponse.ok ? '✅' : '❌'} ${candidatesResponse.status}`);
+            } catch (error) {
+                results.push(`Candidates: ❌ Error`);
+            }
+            
+            document.getElementById("result").innerHTML = results.join('<br>');
+        }
+    </script>
+</body>
+</html>

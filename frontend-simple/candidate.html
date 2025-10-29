@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ZK-Voto - Candidate Dashboard</title>
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 20px;
+        background: #f5f5f5;
+      }
+      .header {
+        background: white;
+        padding: 20px;
+        border-radius: 10px;
+        margin-bottom: 20px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+      }
+      .content {
+        background: white;
+        padding: 20px;
+        border-radius: 10px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+      }
+      .btn {
+        background: #3b82f6;
+        color: white;
+        padding: 10px 20px;
+        border: none;
+        border-radius: 5px;
+        cursor: pointer;
+        margin: 5px;
+      }
+      .btn:hover {
+        background: #1d4ed8;
+      }
+      .user-info {
+        background: #f0f9ff;
+        padding: 15px;
+        border-radius: 5px;
+        margin: 20px 0;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="header">
+      <h1>🎯 Candidate Dashboard</h1>
+      <p>Welcome to your candidate portal</p>
+    </div>
+
+    <div class="content">
+      <div class="user-info" id="userInfo">Loading user information...</div>
+
+      <h2>Candidate Features</h2>
+      <p>This is the candidate dashboard. Here you can:</p>
+      <ul>
+        <li>View your candidacy status</li>
+        <li>Manage your campaign</li>
+        <li>View election results</li>
+        <li>Update your profile</li>
+      </ul>
+
+      <button class="btn" onclick="logout()">Logout</button>
+      <button class="btn" onclick="goToVoter()">Go to Voter Page</button>
+    </div>
+
+    <script src="routing.js"></script>
+    <script>
+      function loadUserInfo() {
+        const userInfo = document.getElementById("userInfo");
+
+        if (window.authRouter) {
+          const user = window.authRouter.getUserDisplayInfo();
+          if (user) {
+            userInfo.innerHTML = `
+                        <h3>Welcome, ${user.displayName}!</h3>
+                        <p><strong>Email:</strong> ${user.email}</p>
+                        <p><strong>Role:</strong> ${user.roleDisplay}</p>
+                        <p><strong>User ID:</strong> ${user.id}</p>
+                    `;
+          } else {
+            userInfo.innerHTML = "<p>No user information available</p>";
+          }
+        } else {
+          userInfo.innerHTML = "<p>Routing system not loaded</p>";
+        }
+      }
+
+      function logout() {
+        localStorage.removeItem("adminToken");
+        localStorage.removeItem("adminUser");
+        window.location.href = "login.html";
+      }
+
+      function goToVoter() {
+        window.location.href = "index.html";
+      }
+
+      // Load user info on page load
+      document.addEventListener("DOMContentLoaded", function () {
+        loadUserInfo();
+      });
+    </script>
+  </body>
+</html>
+
+
+
+

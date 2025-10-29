@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>Clear Storage and Test MetaMask</title>
+  </head>
+  <body>
+    <h1>Clear Storage and Test MetaMask</h1>
+    <p>
+      This will clear localStorage and redirect to admin panel for MetaMask
+      testing.
+    </p>
+    <button onclick="clearAndTest()">Clear Storage & Test MetaMask</button>
+    <button onclick="testCurrentToken()">Test Current Token</button>
+    <div id="result"></div>
+
+    <script>
+      function clearAndTest() {
+        // Clear all localStorage
+        localStorage.clear();
+        document.getElementById("result").innerHTML =
+          "✅ localStorage cleared! Redirecting to admin panel...";
+
+        // Redirect to admin panel
+        setTimeout(() => {
+          window.location.href = "http://localhost:3000/admin.html";
+        }, 1000);
+      }
+
+      async function testCurrentToken() {
+        const token = localStorage.getItem("adminToken");
+        if (!token) {
+          document.getElementById("result").innerHTML =
+            "❌ No token found in localStorage";
+          return;
+        }
+
+        try {
+          const response = await fetch(
+            "http://localhost:8000/api/auth/me?token=" + token,
+            {
+              method: "GET",
+              headers: {
+                "Content-Type": "application/json",
+              },
+            }
+          );
+
+          if (response.ok) {
+            const data = await response.json();
+            document.getElementById(
+              "result"
+            ).innerHTML = `✅ Token is valid! User: ${data.email}`;
+          } else {
+            document.getElementById(
+              "result"
+            ).innerHTML = `❌ Token is invalid: ${response.status}`;
+          }
+        } catch (error) {
+          document.getElementById(
+            "result"
+          ).innerHTML = `❌ Error testing token: ${error.message}`;
+        }
+      }
+    </script>
+  </body>
+</html>
+
+
