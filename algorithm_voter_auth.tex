@@ -1,0 +1,29 @@
+\begin{algorithm}[H]
+\caption{Voter Authentication and Ballot Initialization}
+\label{alg:voter_authentication}
+\begin{algorithmic}[1]
+\Require Entity request, election identifier $E$
+\Ensure Validated session and active ballot
+
+\State Entity requests participation in election $E$
+\State \texttt{SIWEService} authenticates entity via ECDSA signature verification
+\State \texttt{AuthService} issues session token $J$
+\State \texttt{VoteTokenService} verifies eligibility and retrieves unused token $T_v$ for entity
+\State System returns $(T_v, E.metadata)$ to entity
+
+\State Entity selects candidate identifiers $C = \{c_1, c_2, \ldots, c_n\}$ with votes $V = \{v_1, v_2, \ldots, v_n\}$
+\State Entity submits $(C, V, T_v)$ to system
+
+\State \texttt{VoteSubmissionService} validates:
+    \State \quad $T_v$ exists and $T_v.used = false$
+    \State \quad $E.deadline > \texttt{now()}$
+    \State \quad $C \subseteq E.candidates$ and constraints satisfied
+\State \texttt{VoteSubmissionService} constructs transaction $tx \gets \texttt{submitVote}(E, C, V, T_v)$
+\State \texttt{VoteSubmissionService} signs $tx$ with $K_{org}$ and submits to \texttt{VoteSubmission} contract
+\State \texttt{VoteSubmission} verifies token via \texttt{VoterRegistry} and records vote on-chain
+\State \textbf{Return} vote confirmation with transaction hash
+
+\end{algorithmic}
+\end{algorithm}
+
+

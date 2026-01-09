@@ -21,5 +21,5 @@ class Person(Base):
 
     # Relationships
     organization = relationship("Organization", back_populates="persons")
-    user = relationship("User", back_populates="person", uselist=False)
+    user = relationship("User", back_populates="person", uselist=True)  # Allow multiple users per person
     candidate = relationship('Candidate', back_populates='person', uselist=False) 

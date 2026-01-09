@@ -1,0 +1,35 @@
+\begin{algorithm}[H]
+\caption{Anonymous Vote Submission and Verification}
+\label{alg:vote_submission}
+\begin{algorithmic}[1]
+\Require Valid token $T_v$, candidate selection $C$ with votes $V$, election $E$
+\Ensure Anonymous on-chain vote record and verifiable results
+
+\State Entity submits vote payload $(E, C, V, T_v)$
+\State \texttt{VoteSubmissionService} constructs transaction $tx \gets \texttt{submitVote}(E, C, V, T_v)$
+\State \texttt{VoteSubmissionService} signs $tx$ with $K_{org}$ using ECDSA and submits to \texttt{VoteSubmission} contract
+
+\State \texttt{VoteSubmission} verifies:
+    \State \quad $\neg \texttt{VoterRegistry.isTokenUsed}(E, T_v)$
+    \State \quad $E.deadline > \texttt{block.timestamp}$
+    \State \quad $C \subseteq E.candidates$ and $|C| \leq 15$
+\State \texttt{VoteSubmission} calls \texttt{VoterRegistry.useVoteToken}(E, T_v) to mark $T_v$ as used
+\State \texttt{VoteSubmission} generates vote hash $h \gets \texttt{keccak256}(E, C, V, T_v, \texttt{timestamp}, \texttt{block.number})$
+\State \texttt{VoteSubmission} stores $votes[h] \gets \texttt{Vote}(E, C, V, T_v, \texttt{timestamp})$
+\State \texttt{VoteSubmission} updates $candidateVoteCounts[E][c_i] \gets candidateVoteCounts[E][c_i] + V[i]$ for each $c_i \in C$
+\State \texttt{VoteSubmission} emits \texttt{VoteSubmitted} and \texttt{TokenBurned} events
+
+\State Blockchain returns transaction receipt $receipt$ to \texttt{VoteSubmissionService}
+\State \texttt{VoteSubmissionService} stores $receipt.hash$ in database and returns confirmation to entity
+
+\If{$E.deadline < \texttt{now()}$}
+    \State Entity requests results via \texttt{VoteSubmission.getElectionResults}(E)
+    \State \texttt{VoteSubmission} returns aggregated vote totals for all candidates
+\EndIf
+
+\State \textbf{Return} vote confirmation with transaction hash $h$
+
+\end{algorithmic}
+\end{algorithm}
+
+

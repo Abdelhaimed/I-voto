@@ -778,8 +778,23 @@
             </div>
 
             <div class="card">
-              <div class="card-header">
+              <div
+                class="card-header"
+                style="
+                  display: flex;
+                  justify-content: space-between;
+                  align-items: center;
+                "
+              >
                 <h3 class="card-title">Recent Activity</h3>
+                <button
+                  class="btn btn-sm btn-outline"
+                  onclick="loadRecentActivity()"
+                  title="Refresh recent activity"
+                  style="margin-left: auto"
+                >
+                  🔄 Refresh
+                </button>
               </div>
               <div id="recentActivity">
                 <p>Loading recent activity...</p>
@@ -819,6 +834,7 @@
                     </tr>
                   </tbody>
                 </table>
+                <div id="organizationsPagination"></div>
               </div>
             </div>
           </div>
@@ -851,6 +867,7 @@
                     </tr>
                   </tbody>
                 </table>
+                <div id="personsPagination"></div>
               </div>
             </div>
           </div>
@@ -1042,7 +1059,18 @@
                     id="cuEmail"
                     class="form-input"
                     required
+                    readonly
                   />
+                  <small
+                    style="
+                      color: #64748b;
+                      font-size: 0.875rem;
+                      margin-top: 0.25rem;
+                      display: block;
+                    "
+                  >
+                    Pre-filled from person's email
+                  </small>
                 </div>
                 <div class="form-group">
                   <label for="cuEthAddress">MetaMask Address *</label>
@@ -1056,7 +1084,12 @@
                 </div>
                 <div class="form-group">
                   <label for="cuUserType">User Role *</label>
-                  <select id="cuUserType" class="form-input" required>
+                  <select
+                    id="cuUserType"
+                    class="form-input"
+                    required
+                    onchange="handleUserTypeChange()"
+                  >
                     <option value="">Select Role</option>
                     <option value="SUPER_ADMIN">Super Admin</option>
                     <option value="ORG_ADMIN">Organization Admin</option>
@@ -1064,13 +1097,25 @@
                     <option value="CANDIDATE">Candidate</option>
                   </select>
                 </div>
-                <div class="form-group">
-                  <label for="cuOrganization"
-                    >Organization (for ORG_ADMIN)</label
-                  >
+                <div
+                  class="form-group"
+                  id="cuOrganizationGroup"
+                  style="display: none"
+                >
+                  <label for="cuOrganization">Organization *</label>
                   <select id="cuOrganization" class="form-input">
                     <option value="">Select Organization</option>
                   </select>
+                  <small
+                    style="
+                      color: #64748b;
+                      font-size: 0.875rem;
+                      margin-top: 0.25rem;
+                      display: block;
+                    "
+                  >
+                    Pre-selected from person's organization
+                  </small>
                 </div>
               </div>
               <div class="modal-footer">
@@ -1192,6 +1237,35 @@
                   + Add Election
                 </button>
               </div>
+              <div
+                style="
+                  padding: 1rem;
+                  border-bottom: 1px solid #e5e7eb;
+                  display: flex;
+                  gap: 1rem;
+                  align-items: center;
+                "
+              >
+                <div style="flex: 1">
+                  <label
+                    style="
+                      display: block;
+                      margin-bottom: 0.5rem;
+                      font-size: 0.875rem;
+                      font-weight: 500;
+                    "
+                    >Organization:</label
+                  >
+                  <select
+                    id="electionsOrgFilter"
+                    class="form-input"
+                    style="width: 100%"
+                    onchange="paginationState.elections.page = 0; loadElections()"
+                  >
+                    <option value="">All Organizations</option>
+                  </select>
+                </div>
+              </div>
               <div class="table-container">
                 <table class="table">
                   <thead>
@@ -1213,6 +1287,7 @@
                     </tr>
                   </tbody>
                 </table>
+                <div id="electionsPagination"></div>
               </div>
             </div>
           </div>
@@ -1325,6 +1400,170 @@
             </div>
           </div>
 
+          <!-- Edit Election Modal -->
+          <div id="editElectionModal" class="modal hidden">
+            <div class="modal-content">
+              <div class="modal-header">
+                <h3 class="card-title">Edit Election</h3>
+                <button class="modal-close" onclick="hideEditElection()">
+                  ×
+                </button>
+              </div>
+              <div class="modal-body">
+                <div
+                  id="editElectionError"
+                  class="error-message"
+                  style="
+                    display: none;
+                    padding: 1rem;
+                    margin-bottom: 1rem;
+                    background-color: #fee;
+                    border: 1px solid #fcc;
+                    border-radius: 4px;
+                    color: #c33;
+                  "
+                ></div>
+                <div class="form-row">
+                  <label for="eeTitle">Title *</label>
+                  <input
+                    id="eeTitle"
+                    class="form-input"
+                    type="text"
+                    placeholder="Election title"
+                    required
+                  />
+                </div>
+                <div class="form-row">
+                  <label for="eeDescription">Description</label>
+                  <textarea
+                    id="eeDescription"
+                    class="form-textarea"
+                    rows="3"
+                    placeholder="Optional"
+                  ></textarea>
+                </div>
+                <div class="form-row">
+                  <label for="eeStartTime">Start Date/Time</label>
+                  <input
+                    id="eeStartTime"
+                    class="form-input"
+                    type="datetime-local"
+                  />
+                </div>
+                <div class="form-row">
+                  <label for="eeEndTime">End Date/Time *</label>
+                  <input
+                    id="eeEndTime"
+                    class="form-input"
+                    type="datetime-local"
+                    required
+                  />
+                </div>
+                <div
+                  class="form-row"
+                  style="
+                    padding: 1rem;
+                    background-color: #f0f9ff;
+                    border-radius: 4px;
+                    border-left: 4px solid #3b82f6;
+                  "
+                >
+                  <small style="color: #1e40af">
+                    <strong>Note:</strong> You can edit title, description,
+                    start time, end time, and candidates. Elections cannot be
+                    edited after they have started. Candidate updates should be
+                    done in the Candidates tab.
+                  </small>
+                </div>
+              </div>
+              <div class="modal-footer">
+                <button class="btn" onclick="hideEditElection()">Cancel</button>
+                <button class="btn btn-primary" onclick="submitEditElection()">
+                  Update Election
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Add Candidate to Election Modal -->
+          <div id="addCandidateModal" class="modal hidden">
+            <div class="modal-content">
+              <div class="modal-header">
+                <h3 class="card-title">Add Candidate to Election</h3>
+                <button class="modal-close" onclick="hideAddCandidate()">
+                  ×
+                </button>
+              </div>
+              <div class="modal-body">
+                <div class="form-group">
+                  <label for="acElection">Select Election *</label>
+                  <select
+                    id="acElection"
+                    class="form-input"
+                    required
+                    onchange="loadCandidateUsersForElection()"
+                  >
+                    <option value="">Select an election</option>
+                  </select>
+                </div>
+                <div id="acCandidateUsersContainer" style="display: none">
+                  <div class="form-group">
+                    <div
+                      style="
+                        display: flex;
+                        justify-content: space-between;
+                        align-items: center;
+                        margin-bottom: 0.5rem;
+                      "
+                    >
+                      <label style="margin: 0"
+                        >Select Candidates (from same organization)</label
+                      >
+                      <button
+                        type="button"
+                        class="btn btn-sm btn-outline"
+                        onclick="toggleSelectAllCandidates()"
+                        id="acSelectAllBtn"
+                      >
+                        Select All
+                      </button>
+                    </div>
+                    <div
+                      id="acCandidateUsersList"
+                      style="
+                        max-height: 400px;
+                        overflow-y: auto;
+                        border: 1px solid #e5e7eb;
+                        border-radius: 4px;
+                        padding: 0.5rem;
+                      "
+                    >
+                      <div
+                        style="
+                          padding: 1rem;
+                          text-align: center;
+                          color: #64748b;
+                        "
+                      >
+                        Select an election first
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="modal-footer">
+                <button class="btn" onclick="hideAddCandidate()">Cancel</button>
+                <button
+                  class="btn btn-primary"
+                  onclick="submitAddCandidates()"
+                  id="acSubmitBtn"
+                >
+                  Add Candidates
+                </button>
+              </div>
+            </div>
+          </div>
+
           <!-- Candidates Section -->
           <div id="candidates-section" class="hidden">
             <div class="card">
@@ -1357,7 +1596,7 @@
                     id="candidatesOrgFilter"
                     class="form-input"
                     style="width: 100%"
-                    onchange="loadCandidates()"
+                    onchange="paginationState.candidates.page = 0; loadElectionsForCandidatesFilter(); loadCandidates()"
                   >
                     <option value="">All Organizations</option>
                   </select>
@@ -1376,7 +1615,7 @@
                     id="candidatesElectionFilter"
                     class="form-input"
                     style="width: 100%"
-                    onchange="loadCandidates()"
+                    onchange="paginationState.candidates.page = 0; loadCandidates()"
                   >
                     <option value="">All Elections</option>
                   </select>
@@ -1402,6 +1641,7 @@
                     </tr>
                   </tbody>
                 </table>
+                <div id="candidatesPagination"></div>
               </div>
             </div>
           </div>
@@ -1447,7 +1687,7 @@
                     id="votersOrgFilter"
                     class="form-input"
                     style="width: 100%"
-                    onchange="loadVoters()"
+                    onchange="paginationState.voters.page = 0; loadVoters()"
                   >
                     <option value="">All Organizations</option>
                   </select>
@@ -1466,7 +1706,7 @@
                     id="votersElectionFilter"
                     class="form-input"
                     style="width: 100%"
-                    onchange="loadVoters()"
+                    onchange="paginationState.voters.page = 0; loadVoters()"
                   >
                     <option value="">All Elections</option>
                   </select>
@@ -1548,9 +1788,12 @@
             <div class="card">
               <div class="card-header">
                 <h3 class="card-title">System Settings</h3>
+                <button class="btn btn-primary" onclick="loadSettings()">
+                  🔄 Refresh
+                </button>
               </div>
               <div id="settingsContent">
-                <p>Settings panel coming soon...</p>
+                <div class="loading">Loading settings...</div>
               </div>
             </div>
           </div>
@@ -1559,10 +1802,13 @@
           <div id="logs-section" class="hidden">
             <div class="card">
               <div class="card-header">
-                <h3 class="card-title">System Logs</h3>
+                <h3 class="card-title">System Logs & Transactions</h3>
+                <button class="btn btn-primary" onclick="loadLogs()">
+                  🔄 Refresh
+                </button>
               </div>
               <div id="logsContent">
-                <p>Logs panel coming soon...</p>
+                <div class="loading">Loading logs...</div>
               </div>
             </div>
           </div>
@@ -1753,6 +1999,87 @@
             }
           }
 
+          // Handle 403 Forbidden - could be token issue or permissions issue
+          if (response.status === 403) {
+            console.log(
+              "Received 403 Forbidden, checking if token is valid..."
+            );
+
+            // First, check if token is still valid by calling /api/auth/me
+            // Note: This endpoint expects token as query parameter
+            try {
+              const tokenCheckResponse = await fetch(
+                `${API_BASE}/api/auth/me?token=${encodeURIComponent(token)}`,
+                {
+                  method: "GET",
+                  headers: {
+                    "Content-Type": "application/json",
+                  },
+                }
+              );
+
+              // If token check fails (401/403), it's likely a token issue - trigger reconnection
+              if (
+                tokenCheckResponse.status === 401 ||
+                (tokenCheckResponse.status === 403 && !tokenCheckResponse.ok)
+              ) {
+                console.log(
+                  "Token validation failed - token expired or invalid, attempting reconnection..."
+                );
+                await handleTokenExpiry();
+
+                // Retry the original request with new token
+                const newToken = localStorage.getItem("adminToken");
+                if (newToken) {
+                  const newHeaders = {
+                    ...options.headers,
+                    Authorization: `Bearer ${newToken}`,
+                  };
+                  return await fetch(url, {
+                    ...options,
+                    headers: newHeaders,
+                  });
+                } else {
+                  throw new Error("Failed to obtain new authentication token");
+                }
+              } else if (tokenCheckResponse.ok) {
+                // Token is valid, so it's a permissions issue
+                console.warn(
+                  "403 Forbidden: User authenticated but lacks required permissions"
+                );
+                // Return the response so the caller can handle it appropriately
+                return response;
+              } else {
+                // Unknown error, return the original response
+                return response;
+              }
+            } catch (error) {
+              console.error("Error checking token validity:", error);
+              // If we can't check the token, assume it might be expired and try reconnection once
+              // But only if we haven't already tried
+              if (!options._retryAttempted) {
+                console.log(
+                  "Attempting token reconnection due to 403 error..."
+                );
+                await handleTokenExpiry();
+                const newToken = localStorage.getItem("adminToken");
+                if (newToken) {
+                  const newHeaders = {
+                    ...options.headers,
+                    Authorization: `Bearer ${newToken}`,
+                  };
+                  const retryOptions = { ...options, _retryAttempted: true };
+                  return await fetch(url, {
+                    ...retryOptions,
+                    headers: newHeaders,
+                  });
+                }
+              }
+              // Return the original response if reconnection didn't help
+              return response;
+            }
+          }
+
           return response;
         } catch (error) {
           console.error("API call failed:", error);
@@ -1878,20 +2205,31 @@
           if (token) {
             try {
               // Make a simple API call to validate the token
-              const response = await fetch(`${API_BASE}/api/auth/me`, {
-                headers: {
-                  Authorization: `Bearer ${token}`,
-                },
-              });
+              // Note: /api/auth/me expects token as query parameter, not Bearer header
+              const response = await fetch(
+                `${API_BASE}/api/auth/me?token=${token}`,
+                {
+                  method: "GET",
+                  headers: { "Content-Type": "application/json" },
+                }
+              );
 
-              if (response.status === 401) {
-                console.log("Token validation failed - token expired");
+              if (response.status === 401 || response.status === 422) {
+                console.log(
+                  "Token validation failed - token expired or invalid"
+                );
                 clearInterval(tokenValidationInterval);
                 tokenValidationInterval = null;
                 await handleTokenExpiry();
+              } else if (!response.ok) {
+                // Log other errors but don't clear token (might be temporary server issue)
+                console.log(
+                  `Token validation returned status ${response.status}`
+                );
               }
             } catch (error) {
               console.log("Token validation error:", error);
+              // Don't clear token on network errors - might be temporary
             }
           }
         }, 120000); // 2 minutes
@@ -2307,28 +2645,90 @@
           console.error("Failed to load organizations:", e);
         }
 
-        // Load elections
+        // Load elections (will be filtered by organization if one is selected)
+        await loadElectionsForCandidatesFilter();
+
+        // Initial load
+        loadCandidates();
+      }
+
+      // Load elections for candidates filter, filtered by selected organization
+      async function loadElectionsForCandidatesFilter() {
         try {
-          const res = await authenticatedApiCall(`${API_BASE}/api/elections/`);
+          const orgId =
+            document.getElementById("candidatesOrgFilter")?.value || "";
+          let url = `${API_BASE}/api/elections/`;
+
+          // If an organization is selected, we need to filter elections by organization
+          // Since the elections API might not support organization_id filter directly,
+          // we'll fetch all and filter on the frontend, or check if backend supports it
+          const res = await authenticatedApiCall(url);
           if (res.ok) {
             const data = await res.json();
             // Handle both array response and potential pagination
-            const elections = Array.isArray(data) ? data : data.items || [];
+            let elections = Array.isArray(data) ? data : data.items || [];
+
+            // Filter by organization if one is selected
+            if (orgId) {
+              elections = elections.filter((e) => e.organization_id == orgId);
+            }
+
             const select = document.getElementById("candidatesElectionFilter");
             if (select) {
+              // Store current selection
+              const currentValue = select.value;
+
               select.innerHTML =
                 '<option value="">All Elections</option>' +
                 elections
                   .map((e) => `<option value="${e.id}">${e.title}</option>`)
                   .join("");
+
+              // Restore selection if it still exists
+              if (currentValue && elections.some((e) => e.id == currentValue)) {
+                select.value = currentValue;
+              } else {
+                select.value = ""; // Clear if selected election is not in filtered list
+              }
             }
           }
         } catch (e) {
-          console.error("Failed to load elections:", e);
+          console.error("Failed to load elections for filter:", e);
         }
+      }
 
-        // Initial load
-        loadCandidates();
+      // Load filters for elections tab
+      async function loadElectionsFilters() {
+        try {
+          const res = await authenticatedApiCall(
+            `${API_BASE}/api/organizations/`
+          );
+          if (res.ok) {
+            const data = await res.json();
+            const orgs = data.items || data; // Handle both paginated and direct array responses
+            const select = document.getElementById("electionsOrgFilter");
+            if (select) {
+              // Store current selection
+              const currentValue = select.value;
+
+              select.innerHTML =
+                '<option value="">All Organizations</option>' +
+                orgs
+                  .map((o) => `<option value="${o.id}">${o.name}</option>`)
+                  .join("");
+
+              // Restore selection if it exists
+              if (currentValue) {
+                select.value = currentValue;
+              }
+            }
+          }
+        } catch (e) {
+          console.error(
+            "Failed to load organizations for elections filter:",
+            e
+          );
+        }
       }
 
       async function loadSectionData(sectionName) {
@@ -2343,6 +2743,7 @@
             await loadPersons();
             break;
           case "elections":
+            await loadElectionsFilters();
             await loadElections();
             break;
           case "candidates":
@@ -2356,6 +2757,12 @@
             break;
           case "results":
             await loadResults();
+            break;
+          case "settings":
+            await loadSettings();
+            break;
+          case "logs":
+            await loadLogs();
             break;
         }
       }
@@ -2376,9 +2783,14 @@
             authenticatedApiCall(`${API_BASE}/api/voters/`),
           ]);
 
-          const organizations = orgsResponse.ok
-            ? (await orgsResponse.json()).items || (await orgsResponse.json())
+          // Read response bodies only once (body stream can only be read once)
+          const organizationsData = orgsResponse.ok
+            ? await orgsResponse.json()
+            : null;
+          const organizations = organizationsData
+            ? organizationsData.items || organizationsData
             : [];
+
           const elections = electionsResponse.ok
             ? await electionsResponse.json()
             : [];
@@ -2398,6 +2810,21 @@
 
           // Load recent activity
           loadRecentActivity();
+
+          // Auto-refresh recent activity every 30 seconds
+          if (window.activityRefreshInterval) {
+            clearInterval(window.activityRefreshInterval);
+          }
+          window.activityRefreshInterval = setInterval(() => {
+            const dashboardSection =
+              document.getElementById("dashboard-section");
+            if (
+              dashboardSection &&
+              !dashboardSection.classList.contains("hidden")
+            ) {
+              loadRecentActivity();
+            }
+          }, 30000); // Refresh every 30 seconds
         } catch (error) {
           console.error("Error loading dashboard:", error);
           // Set default values if there's an error
@@ -2408,24 +2835,1158 @@
         }
       }
 
+      // Load settings
+      async function loadSettings() {
+        const settingsContent = document.getElementById("settingsContent");
+        settingsContent.innerHTML =
+          '<div class="loading">Loading settings...</div>';
+
+        try {
+          // Get system health
+          let healthStatus = "Unknown";
+          let healthData = null;
+          try {
+            const healthResponse = await fetch(`${API_BASE}/api/system/health`);
+            if (healthResponse.ok) {
+              healthData = await healthResponse.json();
+              healthStatus = healthData.status || "Unknown";
+            }
+          } catch (error) {
+            console.error("Error fetching health:", error);
+          }
+
+          // Get current user info
+          const userData = localStorage.getItem("adminUser");
+          let currentUser = null;
+          if (userData) {
+            try {
+              currentUser = JSON.parse(userData);
+            } catch (e) {
+              console.error("Error parsing user data:", e);
+            }
+          }
+
+          // Get all users for management (admin only)
+          let allUsers = [];
+          try {
+            // Note: There's no direct endpoint to list all users, so we'll need to handle this differently
+            // For now, we'll show current user management options
+          } catch (error) {
+            console.error("Error loading users:", error);
+          }
+
+          // Build settings HTML
+          const settingsHTML = `
+            <div style="display: grid; gap: 1.5rem;">
+              <!-- System Health -->
+              <div class="card" style="padding: 1.5rem;">
+                <h4 style="margin-bottom: 1rem; color: #1e293b; font-size: 1.125rem; font-weight: 600;">
+                  🏥 System Health
+                </h4>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem;">
+                  <div>
+                    <div style="color: #64748b; font-size: 0.875rem; margin-bottom: 0.25rem;">API Status</div>
+                    <div style="font-weight: 600; color: ${
+                      healthStatus === "healthy" ? "#10b981" : "#ef4444"
+                    };">
+                      ${
+                        healthStatus === "healthy"
+                          ? "✅ Healthy"
+                          : "❌ Unhealthy"
+                      }
+                    </div>
+                  </div>
+                  <div>
+                    <div style="color: #64748b; font-size: 0.875rem; margin-bottom: 0.25rem;">API Base URL</div>
+                    <div style="font-weight: 500; color: #1e293b; font-family: monospace; font-size: 0.875rem;">
+                      ${API_BASE}
+                    </div>
+                  </div>
+                  <div>
+                    <div style="color: #64748b; font-size: 0.875rem; margin-bottom: 0.25rem;">Frontend URL</div>
+                    <div style="font-weight: 500; color: #1e293b; font-family: monospace; font-size: 0.875rem;">
+                      ${window.location.origin}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Current User Info -->
+              <div class="card" style="padding: 1.5rem;">
+                <h4 style="margin-bottom: 1rem; color: #1e293b; font-size: 1.125rem; font-weight: 600;">
+                  👤 Current User
+                </h4>
+                ${
+                  currentUser
+                    ? `
+                  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem;">
+                    <div>
+                      <div style="color: #64748b; font-size: 0.875rem; margin-bottom: 0.25rem;">Email</div>
+                      <div style="font-weight: 500; color: #1e293b;">${
+                        currentUser.email || "N/A"
+                      }</div>
+                    </div>
+                    <div>
+                      <div style="color: #64748b; font-size: 0.875rem; margin-bottom: 0.25rem;">User Type</div>
+                      <div style="font-weight: 500; color: #1e293b;">${
+                        currentUser.user_type || "N/A"
+                      }</div>
+                    </div>
+                    <div>
+                      <div style="color: #64748b; font-size: 0.875rem; margin-bottom: 0.25rem;">Status</div>
+                      <div style="font-weight: 500; color: ${
+                        currentUser.is_active ? "#10b981" : "#ef4444"
+                      };">
+                        ${currentUser.is_active ? "✅ Active" : "❌ Inactive"}
+                      </div>
+                    </div>
+                  </div>
+                `
+                    : '<p style="color: #64748b;">No user information available</p>'
+                }
+              </div>
+
+              <!-- User Management -->
+              <div class="card" style="padding: 1.5rem;">
+                <h4 style="margin-bottom: 1rem; color: #1e293b; font-size: 1.125rem; font-weight: 600;">
+                  👥 User Management
+                </h4>
+                <div style="padding: 1rem; background: #f8fafc; border-radius: 0.5rem; margin-bottom: 1rem;">
+                  <p style="color: #64748b; font-size: 0.875rem; margin: 0 0 1rem 0;">
+                    Manage user accounts, update user information, and modify user roles.
+                  </p>
+                  <button class="btn btn-primary" onclick="showEditUserModal(${
+                    currentUser ? currentUser.id : "null"
+                  })" style="width: 100%;">
+                    ✏️ Edit Current User
+                  </button>
+                </div>
+                <div style="padding: 1rem; background: #fef3c7; border-left: 4px solid #f59e0b; border-radius: 0.375rem;">
+                  <p style="color: #92400e; font-size: 0.875rem; margin: 0;">
+                    <strong>Note:</strong> To edit other users, use the User Management API endpoint: 
+                    <code style="background: #fff; padding: 0.25rem 0.5rem; border-radius: 0.25rem; font-size: 0.75rem;">PUT /api/user-management/users/{user_id}</code>
+                  </p>
+                </div>
+              </div>
+
+              <!-- Contract Configuration -->
+              <div class="card" style="padding: 1.5rem;">
+                <h4 style="margin-bottom: 1rem; color: #1e293b; font-size: 1.125rem; font-weight: 600;">
+                  📜 Contract Configuration
+                </h4>
+                <div style="padding: 1rem; background: #fef3c7; border-left: 4px solid #f59e0b; border-radius: 0.375rem; margin-bottom: 1rem;">
+                  <p style="color: #92400e; font-size: 0.875rem; margin: 0;">
+                    <strong>Important:</strong> Contract addresses are configured via environment variables on the backend server. 
+                    To update contract addresses, modify the <code style="background: #fff; padding: 0.25rem 0.5rem; border-radius: 0.25rem;">.env</code> file 
+                    or environment variables and restart the backend service.
+                  </p>
+                </div>
+                <div style="display: grid; gap: 0.75rem;">
+                  <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.75rem; background: #f8fafc; border-radius: 0.375rem;">
+                    <span style="color: #64748b; font-size: 0.875rem;">Organization Registry</span>
+                    <span style="font-family: monospace; font-size: 0.75rem; color: #64748b;">Configured in .env</span>
+                  </div>
+                  <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.75rem; background: #f8fafc; border-radius: 0.375rem;">
+                    <span style="color: #64748b; font-size: 0.875rem;">Election Registry</span>
+                    <span style="font-family: monospace; font-size: 0.75rem; color: #64748b;">Configured in .env</span>
+                  </div>
+                  <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.75rem; background: #f8fafc; border-radius: 0.375rem;">
+                    <span style="color: #64748b; font-size: 0.875rem;">Voter Registry</span>
+                    <span style="font-family: monospace; font-size: 0.75rem; color: #64748b;">Configured in .env</span>
+                  </div>
+                  <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.75rem; background: #f8fafc; border-radius: 0.375rem;">
+                    <span style="color: #64748b; font-size: 0.875rem;">Vote Submission</span>
+                    <span style="font-family: monospace; font-size: 0.75rem; color: #64748b;">Configured in .env</span>
+                  </div>
+                  <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.75rem; background: #f8fafc; border-radius: 0.375rem;">
+                    <span style="color: #64748b; font-size: 0.875rem;">Authority Token Registry</span>
+                    <span style="font-family: monospace; font-size: 0.75rem; color: #64748b;">Configured in .env</span>
+                  </div>
+                </div>
+                <div style="margin-top: 1rem; padding: 1rem; background: #e0f2fe; border-radius: 0.375rem;">
+                  <p style="color: #0369a1; font-size: 0.875rem; margin: 0 0 0.5rem 0; font-weight: 600;">
+                    To Deploy New Contracts:
+                  </p>
+                  <ol style="color: #0369a1; font-size: 0.875rem; margin: 0; padding-left: 1.5rem;">
+                    <li>Deploy contracts to your blockchain network</li>
+                    <li>Update the contract addresses in backend <code style="background: #fff; padding: 0.125rem 0.25rem; border-radius: 0.125rem;">.env</code> file</li>
+                    <li>Restart the backend service to apply changes</li>
+                  </ol>
+                </div>
+              </div>
+
+              <!-- API Configuration -->
+              <div class="card" style="padding: 1.5rem;">
+                <h4 style="margin-bottom: 1rem; color: #1e293b; font-size: 1.125rem; font-weight: 600;">
+                  🔌 API Configuration
+                </h4>
+                <div style="display: grid; gap: 0.75rem;">
+                  <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.75rem; background: #f8fafc; border-radius: 0.375rem;">
+                    <span style="color: #64748b; font-size: 0.875rem;">Base URL</span>
+                    <span style="font-family: monospace; font-size: 0.875rem; color: #1e293b; font-weight: 500;">${API_BASE}</span>
+                  </div>
+                  <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.75rem; background: #f8fafc; border-radius: 0.375rem;">
+                    <span style="color: #64748b; font-size: 0.875rem;">Authentication</span>
+                    <span style="font-size: 0.875rem; color: #1e293b; font-weight: 500;">JWT Bearer Token</span>
+                  </div>
+                  <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.75rem; background: #f8fafc; border-radius: 0.375rem;">
+                    <span style="color: #64748b; font-size: 0.875rem;">CORS</span>
+                    <span style="font-size: 0.875rem; color: #1e293b; font-weight: 500;">Enabled</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Blockchain Information -->
+              <div class="card" style="padding: 1.5rem;">
+                <h4 style="margin-bottom: 1rem; color: #1e293b; font-size: 1.125rem; font-weight: 600;">
+                  ⛓️ Blockchain Information
+                </h4>
+                <div style="padding: 1rem; background: #fef3c7; border-left: 4px solid #f59e0b; border-radius: 0.375rem;">
+                  <p style="color: #92400e; font-size: 0.875rem; margin: 0;">
+                    <strong>Note:</strong> Blockchain configuration is managed server-side for security. 
+                    Contract addresses and RPC endpoints are configured in the backend environment variables.
+                  </p>
+                </div>
+                <div style="margin-top: 1rem; display: grid; gap: 0.75rem;">
+                  <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.75rem; background: #f8fafc; border-radius: 0.375rem;">
+                    <span style="color: #64748b; font-size: 0.875rem;">Network</span>
+                    <span style="font-size: 0.875rem; color: #1e293b; font-weight: 500;">Ganache (Local Development)</span>
+                  </div>
+                  <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.75rem; background: #f8fafc; border-radius: 0.375rem;">
+                    <span style="color: #64748b; font-size: 0.875rem;">Chain ID</span>
+                    <span style="font-size: 0.875rem; color: #1e293b; font-weight: 500;">1337</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Security Information -->
+              <div class="card" style="padding: 1.5rem;">
+                <h4 style="margin-bottom: 1rem; color: #1e293b; font-size: 1.125rem; font-weight: 600;">
+                  🔒 Security Settings
+                </h4>
+                <div style="display: grid; gap: 0.75rem;">
+                  <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.75rem; background: #f8fafc; border-radius: 0.375rem;">
+                    <span style="color: #64748b; font-size: 0.875rem;">Token Storage</span>
+                    <span style="font-size: 0.875rem; color: #1e293b; font-weight: 500;">LocalStorage</span>
+                  </div>
+                  <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.75rem; background: #f8fafc; border-radius: 0.375rem;">
+                    <span style="color: #64748b; font-size: 0.875rem;">Token Validation</span>
+                    <span style="font-size: 0.875rem; color: #1e293b; font-weight: 500;">Automatic (Every 2 minutes)</span>
+                  </div>
+                  <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.75rem; background: #f8fafc; border-radius: 0.375rem;">
+                    <span style="color: #64748b; font-size: 0.875rem;">HTTPS</span>
+                    <span style="font-size: 0.875rem; color: ${
+                      window.location.protocol === "https:"
+                        ? "#10b981"
+                        : "#f59e0b"
+                    }; font-weight: 500;">
+                      ${
+                        window.location.protocol === "https:"
+                          ? "✅ Enabled"
+                          : "⚠️ Not Enabled (Development)"
+                      }
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- System Information -->
+              <div class="card" style="padding: 1.5rem;">
+                <h4 style="margin-bottom: 1rem; color: #1e293b; font-size: 1.125rem; font-weight: 600;">
+                  ℹ️ System Information
+                </h4>
+                <div style="display: grid; gap: 0.75rem;">
+                  <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.75rem; background: #f8fafc; border-radius: 0.375rem;">
+                    <span style="color: #64748b; font-size: 0.875rem;">Browser</span>
+                    <span style="font-size: 0.875rem; color: #1e293b; font-weight: 500;">${navigator.userAgent
+                      .split(" ")
+                      .slice(-2)
+                      .join(" ")}</span>
+                  </div>
+                  <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.75rem; background: #f8fafc; border-radius: 0.375rem;">
+                    <span style="color: #64748b; font-size: 0.875rem;">Current Time</span>
+                    <span style="font-size: 0.875rem; color: #1e293b; font-weight: 500;">${new Date().toLocaleString()}</span>
+                  </div>
+                  <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.75rem; background: #f8fafc; border-radius: 0.375rem;">
+                    <span style="color: #64748b; font-size: 0.875rem;">Page Load Time</span>
+                    <span style="font-size: 0.875rem; color: #1e293b; font-weight: 500;">${
+                      performance.timing
+                        ? (
+                            (performance.timing.loadEventEnd -
+                              performance.timing.navigationStart) /
+                            1000
+                          ).toFixed(2) + "s"
+                        : "N/A"
+                    }</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
+
+          settingsContent.innerHTML = settingsHTML;
+        } catch (error) {
+          console.error("Error loading settings:", error);
+          settingsContent.innerHTML = `
+            <div style="padding: 2rem; text-align: center; color: #ef4444;">
+              <p>❌ Error loading settings: ${error.message}</p>
+              <button class="btn btn-primary" onclick="loadSettings()" style="margin-top: 1rem;">
+                🔄 Retry
+              </button>
+            </div>
+          `;
+        }
+      }
+
+      // Load logs
+      async function loadLogs() {
+        const logsContent = document.getElementById("logsContent");
+        logsContent.innerHTML = '<div class="loading">Loading logs...</div>';
+
+        try {
+          // Get organizations and elections for filters
+          let organizations = [];
+          let elections = [];
+
+          try {
+            const orgsRes = await authenticatedApiCall(
+              `${API_BASE}/api/organizations/`
+            );
+            if (orgsRes.ok) {
+              const orgsData = await orgsRes.json();
+              organizations = Array.isArray(orgsData)
+                ? orgsData
+                : orgsData.items || [];
+            }
+          } catch (e) {
+            console.error("Error loading organizations:", e);
+          }
+
+          try {
+            const electionsRes = await authenticatedApiCall(
+              `${API_BASE}/api/elections/`
+            );
+            if (electionsRes.ok) {
+              elections = await electionsRes.json();
+            }
+          } catch (e) {
+            console.error("Error loading elections:", e);
+          }
+
+          // Get all votes/transactions
+          let allVotes = [];
+          let totalGasUsed = 0;
+          let onChainCount = 0;
+          let offChainCount = 0;
+          let totalStorage = 0;
+
+          try {
+            const votesRes = await authenticatedApiCall(
+              `${API_BASE}/api/votes?limit=1000`
+            );
+            if (votesRes.ok) {
+              allVotes = await votesRes.json();
+
+              // Calculate statistics
+              allVotes.forEach((vote) => {
+                if (vote.tx_hash && vote.tx_hash !== "Pending") {
+                  onChainCount++;
+                  if (vote.gas_used) {
+                    totalGasUsed += vote.gas_used;
+                  }
+                } else {
+                  offChainCount++;
+                }
+                // Estimate storage (rough calculation)
+                totalStorage += 256; // Base vote record size in bytes
+                if (vote.tx_hash && vote.tx_hash !== "Pending") {
+                  totalStorage += 32; // Transaction hash
+                }
+                if (vote.block_number) {
+                  totalStorage += 8; // Block number
+                }
+              });
+            }
+          } catch (e) {
+            console.error("Error loading votes:", e);
+          }
+
+          // Get system statistics
+          let stats = {
+            organizations: organizations.length,
+            elections: elections.length,
+            candidates: 0,
+            voters: 0,
+            votes: allVotes.length,
+          };
+
+          try {
+            const [candidatesRes, votersRes] = await Promise.all([
+              authenticatedApiCall(`${API_BASE}/api/candidates/`).catch(() => ({
+                ok: false,
+              })),
+              authenticatedApiCall(`${API_BASE}/api/voters/`).catch(() => ({
+                ok: false,
+              })),
+            ]);
+
+            if (candidatesRes.ok) {
+              const candidatesData = await candidatesRes.json();
+              stats.candidates = Array.isArray(candidatesData)
+                ? candidatesData.length
+                : 0;
+            }
+            if (votersRes.ok) {
+              const votersData = await votersRes.json();
+              stats.voters = Array.isArray(votersData) ? votersData.length : 0;
+            }
+          } catch (e) {
+            console.error("Error loading stats:", e);
+          }
+
+          // Calculate average gas cost (assuming 20 gwei gas price for Ganache)
+          const gasPrice = 20000000000; // 20 gwei in wei
+          const avgGasCost =
+            totalGasUsed > 0
+              ? ((totalGasUsed / onChainCount) * gasPrice) / 1e18
+              : 0;
+          const totalGasCost = (totalGasUsed * gasPrice) / 1e18;
+
+          // Build logs HTML
+          const logsHTML = `
+            <div style="display: grid; gap: 1.5rem;">
+              <!-- Filters -->
+              <div class="card" style="padding: 1.5rem;">
+                <h4 style="margin-bottom: 1rem; color: #1e293b; font-size: 1.125rem; font-weight: 600;">
+                  🔍 Filters
+                </h4>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem;">
+                  <div>
+                    <label style="display: block; color: #64748b; font-size: 0.875rem; margin-bottom: 0.5rem;">Filter by Organization</label>
+                    <select id="logsOrgFilter" class="form-input" onchange="filterLogs()" style="width: 100%;">
+                      <option value="">All Organizations</option>
+                      ${organizations
+                        .map(
+                          (org) =>
+                            `<option value="${org.id}">${org.name}</option>`
+                        )
+                        .join("")}
+                    </select>
+                  </div>
+                  <div>
+                    <label style="display: block; color: #64748b; font-size: 0.875rem; margin-bottom: 0.5rem;">Filter by Election</label>
+                    <select id="logsElectionFilter" class="form-input" onchange="filterLogs()" style="width: 100%;">
+                      <option value="">All Elections</option>
+                      ${elections
+                        .map(
+                          (election) =>
+                            `<option value="${election.id}">${
+                              election.name || `Election ${election.id}`
+                            }</option>`
+                        )
+                        .join("")}
+                    </select>
+                  </div>
+                  <div>
+                    <label style="display: block; color: #64748b; font-size: 0.875rem; margin-bottom: 0.5rem;">Transaction Type</label>
+                    <select id="logsTypeFilter" class="form-input" onchange="filterLogs()" style="width: 100%;">
+                      <option value="">All Transactions</option>
+                      <option value="onchain">On-Chain Only</option>
+                      <option value="offchain">Off-Chain Only</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              <!-- System Statistics -->
+              <div class="card" style="padding: 1.5rem;">
+                <h4 style="margin-bottom: 1rem; color: #1e293b; font-size: 1.125rem; font-weight: 600;">
+                  📊 System Statistics
+                </h4>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1rem;">
+                  <div style="text-align: center; padding: 1rem; background: #f1f5f9; border-radius: 0.5rem;">
+                    <div style="font-size: 2rem; font-weight: 700; color: #3b82f6;">${
+                      stats.organizations
+                    }</div>
+                    <div style="color: #64748b; font-size: 0.875rem; margin-top: 0.25rem;">Organizations</div>
+                  </div>
+                  <div style="text-align: center; padding: 1rem; background: #f1f5f9; border-radius: 0.5rem;">
+                    <div style="font-size: 2rem; font-weight: 700; color: #10b981;">${
+                      stats.elections
+                    }</div>
+                    <div style="color: #64748b; font-size: 0.875rem; margin-top: 0.25rem;">Elections</div>
+                  </div>
+                  <div style="text-align: center; padding: 1rem; background: #f1f5f9; border-radius: 0.5rem;">
+                    <div style="font-size: 2rem; font-weight: 700; color: #f59e0b;">${
+                      stats.candidates
+                    }</div>
+                    <div style="color: #64748b; font-size: 0.875rem; margin-top: 0.25rem;">Candidates</div>
+                  </div>
+                  <div style="text-align: center; padding: 1rem; background: #f1f5f9; border-radius: 0.5rem;">
+                    <div style="font-size: 2rem; font-weight: 700; color: #8b5cf6;">${
+                      stats.voters
+                    }</div>
+                    <div style="color: #64748b; font-size: 0.875rem; margin-top: 0.25rem;">Voters</div>
+                  </div>
+                  <div style="text-align: center; padding: 1rem; background: #f1f5f9; border-radius: 0.5rem;">
+                    <div style="font-size: 2rem; font-weight: 700; color: #ef4444;">${
+                      stats.votes
+                    }</div>
+                    <div style="color: #64748b; font-size: 0.875rem; margin-top: 0.25rem;">Total Votes</div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Storage Information -->
+              <div class="card" style="padding: 1.5rem;">
+                <h4 style="margin-bottom: 1rem; color: #1e293b; font-size: 1.125rem; font-weight: 600;">
+                  💾 Storage Information
+                </h4>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem;">
+                  <div style="padding: 1rem; background: #f8fafc; border-radius: 0.5rem; border-left: 4px solid #3b82f6;">
+                    <div style="color: #64748b; font-size: 0.875rem; margin-bottom: 0.25rem;">On-Chain Storage</div>
+                    <div style="font-size: 1.5rem; font-weight: 700; color: #3b82f6;">${onChainCount}</div>
+                    <div style="color: #64748b; font-size: 0.75rem; margin-top: 0.25rem;">Transactions</div>
+                  </div>
+                  <div style="padding: 1rem; background: #f8fafc; border-radius: 0.5rem; border-left: 4px solid #10b981;">
+                    <div style="color: #64748b; font-size: 0.875rem; margin-bottom: 0.25rem;">Off-Chain Storage</div>
+                    <div style="font-size: 1.5rem; font-weight: 700; color: #10b981;">${offChainCount}</div>
+                    <div style="color: #64748b; font-size: 0.75rem; margin-top: 0.25rem;">Pending Records</div>
+                  </div>
+                  <div style="padding: 1rem; background: #f8fafc; border-radius: 0.5rem; border-left: 4px solid #f59e0b;">
+                    <div style="color: #64748b; font-size: 0.875rem; margin-bottom: 0.25rem;">Total Storage</div>
+                    <div style="font-size: 1.5rem; font-weight: 700; color: #f59e0b;">${(
+                      totalStorage / 1024
+                    ).toFixed(2)} KB</div>
+                    <div style="color: #64748b; font-size: 0.75rem; margin-top: 0.25rem;">Estimated Size</div>
+                  </div>
+                  <div style="padding: 1rem; background: #f8fafc; border-radius: 0.5rem; border-left: 4px solid #8b5cf6;">
+                    <div style="color: #64748b; font-size: 0.875rem; margin-bottom: 0.25rem;">On-Chain Ratio</div>
+                    <div style="font-size: 1.5rem; font-weight: 700; color: #8b5cf6;">${
+                      stats.votes > 0
+                        ? ((onChainCount / stats.votes) * 100).toFixed(1)
+                        : 0
+                    }%</div>
+                    <div style="color: #64748b; font-size: 0.75rem; margin-top: 0.25rem;">Blockchain Coverage</div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Transaction Costs -->
+              <div class="card" style="padding: 1.5rem;">
+                <h4 style="margin-bottom: 1rem; color: #1e293b; font-size: 1.125rem; font-weight: 600;">
+                  💰 Transaction Costs (On-Chain)
+                </h4>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem;">
+                  <div style="padding: 1rem; background: #f8fafc; border-radius: 0.5rem;">
+                    <div style="color: #64748b; font-size: 0.875rem; margin-bottom: 0.25rem;">Total Gas Used</div>
+                    <div style="font-size: 1.25rem; font-weight: 700; color: #1e293b;">${totalGasUsed.toLocaleString()}</div>
+                    <div style="color: #64748b; font-size: 0.75rem; margin-top: 0.25rem;">Gas Units</div>
+                  </div>
+                  <div style="padding: 1rem; background: #f8fafc; border-radius: 0.5rem;">
+                    <div style="color: #64748b; font-size: 0.875rem; margin-bottom: 0.25rem;">Average Gas per TX</div>
+                    <div style="font-size: 1.25rem; font-weight: 700; color: #1e293b;">${
+                      onChainCount > 0
+                        ? Math.round(
+                            totalGasUsed / onChainCount
+                          ).toLocaleString()
+                        : 0
+                    }</div>
+                    <div style="color: #64748b; font-size: 0.75rem; margin-top: 0.25rem;">Gas Units</div>
+                  </div>
+                  <div style="padding: 1rem; background: #f8fafc; border-radius: 0.5rem;">
+                    <div style="color: #64748b; font-size: 0.875rem; margin-bottom: 0.25rem;">Total Cost (ETH)</div>
+                    <div style="font-size: 1.25rem; font-weight: 700; color: #1e293b;">${totalGasCost.toFixed(
+                      6
+                    )}</div>
+                    <div style="color: #64748b; font-size: 0.75rem; margin-top: 0.25rem;">At 20 Gwei</div>
+                  </div>
+                  <div style="padding: 1rem; background: #f8fafc; border-radius: 0.5rem;">
+                    <div style="color: #64748b; font-size: 0.875rem; margin-bottom: 0.25rem;">Average Cost per TX</div>
+                    <div style="font-size: 1.25rem; font-weight: 700; color: #1e293b;">${avgGasCost.toFixed(
+                      6
+                    )}</div>
+                    <div style="color: #64748b; font-size: 0.75rem; margin-top: 0.25rem;">ETH per Transaction</div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Transaction Logs Table -->
+              <div class="card" style="padding: 1.5rem;">
+                <h4 style="margin-bottom: 1rem; color: #1e293b; font-size: 1.125rem; font-weight: 600;">
+                  📋 Transaction Logs
+                </h4>
+                <div style="overflow-x: auto;">
+                  <table style="width: 100%; border-collapse: collapse;">
+                    <thead>
+                      <tr style="background: #f8fafc; border-bottom: 2px solid #e2e8f0;">
+                        <th style="padding: 0.75rem; text-align: left; font-size: 0.875rem; font-weight: 600; color: #1e293b;">ID</th>
+                        <th style="padding: 0.75rem; text-align: left; font-size: 0.875rem; font-weight: 600; color: #1e293b;">Election</th>
+                        <th style="padding: 0.75rem; text-align: left; font-size: 0.875rem; font-weight: 600; color: #1e293b;">Type</th>
+                        <th style="padding: 0.75rem; text-align: left; font-size: 0.875rem; font-weight: 600; color: #1e293b;">Transaction Hash</th>
+                        <th style="padding: 0.75rem; text-align: left; font-size: 0.875rem; font-weight: 600; color: #1e293b;">Block</th>
+                        <th style="padding: 0.75rem; text-align: left; font-size: 0.875rem; font-weight: 600; color: #1e293b;">Gas Used</th>
+                        <th style="padding: 0.75rem; text-align: left; font-size: 0.875rem; font-weight: 600; color: #1e293b;">Cost (ETH)</th>
+                        <th style="padding: 0.75rem; text-align: left; font-size: 0.875rem; font-weight: 600; color: #1e293b;">Date</th>
+                      </tr>
+                    </thead>
+                    <tbody id="logsTableBody">
+                      ${
+                        allVotes.length === 0
+                          ? `
+                        <tr>
+                          <td colspan="8" style="padding: 2rem; text-align: center; color: #64748b;">
+                            No transactions found
+                          </td>
+                        </tr>
+                      `
+                          : allVotes
+                              .map((vote) => {
+                                const election = elections.find(
+                                  (e) => e.id === vote.election_id
+                                );
+                                const electionName = election
+                                  ? election.name ||
+                                    `Election ${vote.election_id}`
+                                  : `Election ${vote.election_id}`;
+                                const isOnChain =
+                                  vote.tx_hash && vote.tx_hash !== "Pending";
+                                const gasUsed = vote.gas_used || 0;
+                                const txCost =
+                                  isOnChain && gasUsed > 0
+                                    ? ((gasUsed * gasPrice) / 1e18).toFixed(6)
+                                    : "0.000000";
+                                const txHashDisplay = isOnChain
+                                  ? `<a href="#" onclick="window.open('https://sepolia.etherscan.io/tx/${
+                                      vote.tx_hash
+                                    }', '_blank'); return false;" style="color: #3b82f6; text-decoration: none; font-family: monospace; font-size: 0.75rem;">${vote.tx_hash.substring(
+                                      0,
+                                      10
+                                    )}...${vote.tx_hash.substring(
+                                      vote.tx_hash.length - 8
+                                    )}</a>`
+                                  : '<span style="color: #f59e0b;">Pending</span>';
+
+                                return `
+                          <tr style="border-bottom: 1px solid #e2e8f0;" data-vote-id="${
+                            vote.id
+                          }" data-election-id="${
+                                  vote.election_id
+                                }" data-type="${
+                                  isOnChain ? "onchain" : "offchain"
+                                }">
+                            <td style="padding: 0.75rem; font-size: 0.875rem; color: #1e293b;">${
+                              vote.id
+                            }</td>
+                            <td style="padding: 0.75rem; font-size: 0.875rem; color: #1e293b;">${electionName}</td>
+                            <td style="padding: 0.75rem;">
+                              <span style="display: inline-block; padding: 0.25rem 0.5rem; border-radius: 0.25rem; font-size: 0.75rem; font-weight: 500; background: ${
+                                isOnChain ? "#dcfce7" : "#fef3c7"
+                              }; color: ${isOnChain ? "#166534" : "#92400e"};">
+                                ${isOnChain ? "⛓️ On-Chain" : "📄 Off-Chain"}
+                              </span>
+                            </td>
+                            <td style="padding: 0.75rem; font-size: 0.875rem;">${txHashDisplay}</td>
+                            <td style="padding: 0.75rem; font-size: 0.875rem; color: #64748b;">${
+                              vote.block_number || "-"
+                            }</td>
+                            <td style="padding: 0.75rem; font-size: 0.875rem; color: #64748b;">${
+                              gasUsed > 0 ? gasUsed.toLocaleString() : "-"
+                            }</td>
+                            <td style="padding: 0.75rem; font-size: 0.875rem; color: #64748b;">${txCost}</td>
+                            <td style="padding: 0.75rem; font-size: 0.875rem; color: #64748b;">${
+                              vote.created_at
+                                ? new Date(vote.created_at).toLocaleString()
+                                : "-"
+                            }</td>
+                          </tr>
+                        `;
+                              })
+                              .join("")
+                      }
+                    </tbody>
+                  </table>
+                </div>
+                <div style="margin-top: 1rem; padding: 1rem; background: #f8fafc; border-radius: 0.5rem;">
+                  <p style="color: #64748b; font-size: 0.875rem; margin: 0;">
+                    <strong>Total Transactions:</strong> ${allVotes.length} | 
+                    <strong>On-Chain:</strong> ${onChainCount} | 
+                    <strong>Off-Chain:</strong> ${offChainCount}
+                  </p>
+                </div>
+              </div>
+            </div>
+          `;
+
+          logsContent.innerHTML = logsHTML;
+
+          // Store data for filtering
+          window.logsData = {
+            allVotes: allVotes,
+            organizations: organizations,
+            elections: elections,
+            gasPrice: gasPrice,
+          };
+        } catch (error) {
+          console.error("Error loading logs:", error);
+          logsContent.innerHTML = `
+            <div style="padding: 2rem; text-align: center; color: #ef4444;">
+              <p>❌ Error loading logs: ${error.message}</p>
+              <button class="btn btn-primary" onclick="loadLogs()" style="margin-top: 1rem;">
+                🔄 Retry
+              </button>
+            </div>
+          `;
+        }
+      }
+
+      // Filter logs
+      function filterLogs() {
+        if (!window.logsData) return;
+
+        const orgFilter = document.getElementById("logsOrgFilter")?.value || "";
+        const electionFilter =
+          document.getElementById("logsElectionFilter")?.value || "";
+        const typeFilter =
+          document.getElementById("logsTypeFilter")?.value || "";
+
+        let filteredVotes = window.logsData.allVotes;
+
+        // Filter by organization (need to get voter's organization)
+        if (orgFilter) {
+          // Note: This is a simplified filter. In a real implementation, you'd need to join with voters and organizations
+          filteredVotes = filteredVotes.filter((vote) => {
+            // For now, we'll filter by election's organization if available
+            const election = window.logsData.elections.find(
+              (e) => e.id === vote.election_id
+            );
+            return election && election.organization_id == orgFilter;
+          });
+        }
+
+        // Filter by election
+        if (electionFilter) {
+          filteredVotes = filteredVotes.filter(
+            (vote) => vote.election_id == electionFilter
+          );
+        }
+
+        // Filter by type
+        if (typeFilter) {
+          if (typeFilter === "onchain") {
+            filteredVotes = filteredVotes.filter(
+              (vote) => vote.tx_hash && vote.tx_hash !== "Pending"
+            );
+          } else if (typeFilter === "offchain") {
+            filteredVotes = filteredVotes.filter(
+              (vote) => !vote.tx_hash || vote.tx_hash === "Pending"
+            );
+          }
+        }
+
+        // Update table
+        const tableBody = document.getElementById("logsTableBody");
+        if (!tableBody) return;
+
+        const gasPrice = window.logsData.gasPrice;
+        const elections = window.logsData.elections;
+
+        if (filteredVotes.length === 0) {
+          tableBody.innerHTML = `
+            <tr>
+              <td colspan="8" style="padding: 2rem; text-align: center; color: #64748b;">
+                No transactions match the selected filters
+              </td>
+            </tr>
+          `;
+        } else {
+          tableBody.innerHTML = filteredVotes
+            .map((vote) => {
+              const election = elections.find((e) => e.id === vote.election_id);
+              const electionName = election
+                ? election.name || `Election ${vote.election_id}`
+                : `Election ${vote.election_id}`;
+              const isOnChain = vote.tx_hash && vote.tx_hash !== "Pending";
+              const gasUsed = vote.gas_used || 0;
+              const txCost =
+                isOnChain && gasUsed > 0
+                  ? ((gasUsed * gasPrice) / 1e18).toFixed(6)
+                  : "0.000000";
+              const txHashDisplay = isOnChain
+                ? `<a href="#" onclick="window.open('https://sepolia.etherscan.io/tx/${
+                    vote.tx_hash
+                  }', '_blank'); return false;" style="color: #3b82f6; text-decoration: none; font-family: monospace; font-size: 0.75rem;">${vote.tx_hash.substring(
+                    0,
+                    10
+                  )}...${vote.tx_hash.substring(vote.tx_hash.length - 8)}</a>`
+                : '<span style="color: #f59e0b;">Pending</span>';
+
+              return `
+              <tr style="border-bottom: 1px solid #e2e8f0;" data-vote-id="${
+                vote.id
+              }" data-election-id="${vote.election_id}" data-type="${
+                isOnChain ? "onchain" : "offchain"
+              }">
+                <td style="padding: 0.75rem; font-size: 0.875rem; color: #1e293b;">${
+                  vote.id
+                }</td>
+                <td style="padding: 0.75rem; font-size: 0.875rem; color: #1e293b;">${electionName}</td>
+                <td style="padding: 0.75rem;">
+                  <span style="display: inline-block; padding: 0.25rem 0.5rem; border-radius: 0.25rem; font-size: 0.75rem; font-weight: 500; background: ${
+                    isOnChain ? "#dcfce7" : "#fef3c7"
+                  }; color: ${isOnChain ? "#166534" : "#92400e"};">
+                    ${isOnChain ? "⛓️ On-Chain" : "📄 Off-Chain"}
+                  </span>
+                </td>
+                <td style="padding: 0.75rem; font-size: 0.875rem;">${txHashDisplay}</td>
+                <td style="padding: 0.75rem; font-size: 0.875rem; color: #64748b;">${
+                  vote.block_number || "-"
+                }</td>
+                <td style="padding: 0.75rem; font-size: 0.875rem; color: #64748b;">${
+                  gasUsed > 0 ? gasUsed.toLocaleString() : "-"
+                }</td>
+                <td style="padding: 0.75rem; font-size: 0.875rem; color: #64748b;">${txCost}</td>
+                <td style="padding: 0.75rem; font-size: 0.875rem; color: #64748b;">${
+                  vote.created_at
+                    ? new Date(vote.created_at).toLocaleString()
+                    : "-"
+                }</td>
+              </tr>
+            `;
+            })
+            .join("");
+        }
+      }
+
       // Load recent activity
-      function loadRecentActivity() {
+      async function loadRecentActivity() {
         const activityContainer = document.getElementById("recentActivity");
         activityContainer.innerHTML = `
                 <div style="padding: 1rem; text-align: center; color: #64748b;">
-                  <p>Recent activity will be displayed here</p>
+                  <p>Loading recent activity...</p>
+                </div>
+              `;
+
+        try {
+          const activities = [];
+          const GANACHE_URL = "http://localhost:8545";
+
+          // Fetch recent votes
+          try {
+            const votesResponse = await authenticatedApiCall(
+              `${API_BASE}/api/votes?limit=10`
+            );
+            if (votesResponse.ok) {
+              const votes = await votesResponse.json();
+              votes.forEach((vote) => {
+                if (vote.tx_hash && vote.tx_hash !== "Pending") {
+                  activities.push({
+                    type: "vote",
+                    title: "Vote Submitted",
+                    description: `Vote submitted for Election #${vote.election_id}`,
+                    tx_hash: vote.tx_hash,
+                    timestamp: vote.created_at,
+                    block_number: vote.block_number,
+                    color: "#10b981", // Green
+                    icon: "🗳️",
+                  });
+                }
+              });
+            }
+          } catch (e) {
+            console.error("Error fetching votes:", e);
+          }
+
+          // Fetch recent elections
+          try {
+            const electionsResponse = await authenticatedApiCall(
+              `${API_BASE}/api/elections/?limit=10`
+            );
+            if (electionsResponse.ok) {
+              const elections = await electionsResponse.json();
+              elections.forEach((election) => {
+                if (election.tx_hash) {
+                  activities.push({
+                    type: "election",
+                    title: "Election Registered",
+                    description: election.title || `Election #${election.id}`,
+                    tx_hash: election.tx_hash,
+                    timestamp:
+                      election.created_at || election.start_time || null,
+                    block_number: null,
+                    color: "#3b82f6", // Blue
+                    icon: "📋",
+                  });
+                }
+              });
+            }
+          } catch (e) {
+            console.error("Error fetching elections:", e);
+          }
+
+          // Sort activities by timestamp (most recent first)
+          activities.sort((a, b) => {
+            const timeA = a.timestamp ? new Date(a.timestamp).getTime() : 0;
+            const timeB = b.timestamp ? new Date(b.timestamp).getTime() : 0;
+            return timeB - timeA;
+          });
+
+          // Take only the 15 most recent
+          const recentActivities = activities.slice(0, 15);
+
+          if (recentActivities.length === 0) {
+            activityContainer.innerHTML = `
+                    <div style="padding: 1rem; text-align: center; color: #64748b;">
+                      <p>No recent on-chain activity</p>
                   <p style="font-size: 0.875rem; margin-top: 0.5rem;">
-                    This feature will show recent elections, votes, and system events
+                        Transactions will appear here as they occur
                   </p>
                 </div>
               `;
+            return;
+          }
+
+          // Display activities
+          activityContainer.innerHTML = `
+                  <div style="max-height: 600px; overflow-y: auto;">
+                    ${recentActivities
+                      .map((activity) => {
+                        let date = "Unknown";
+                        if (activity.timestamp) {
+                          try {
+                            const dateObj = new Date(activity.timestamp);
+                            if (!isNaN(dateObj.getTime())) {
+                              date = dateObj.toLocaleString();
+                            } else {
+                              console.warn(
+                                "Invalid timestamp:",
+                                activity.timestamp
+                              );
+                            }
+                          } catch (e) {
+                            console.error(
+                              "Error parsing timestamp:",
+                              activity.timestamp,
+                              e
+                            );
+                          }
+                        }
+                        const txShort =
+                          activity.tx_hash.length > 20
+                            ? `${activity.tx_hash.slice(
+                                0,
+                                10
+                              )}...${activity.tx_hash.slice(-8)}`
+                            : activity.tx_hash;
+
+                        return `
+                          <div
+                            style="
+                              padding: 1rem;
+                              margin-bottom: 0.75rem;
+                              border-left: 4px solid ${activity.color};
+                              background: ${activity.color}15;
+                              border-radius: 0.375rem;
+                              transition: all 0.2s;
+                            "
+                            onmouseover="this.style.background='${
+                              activity.color
+                            }25'"
+                            onmouseout="this.style.background='${
+                              activity.color
+                            }15'"
+                          >
+                            <div style="display: flex; align-items: start; gap: 0.75rem;">
+                              <div style="font-size: 1.5rem;">${
+                                activity.icon
+                              }</div>
+                              <div style="flex: 1;">
+                                <div
+                                  style="
+                                    font-weight: 600;
+                                    color: ${activity.color};
+                                    margin-bottom: 0.25rem;
+                                    font-size: 0.875rem;
+                                  "
+                                >
+                                  ${activity.title}
+                                </div>
+                                <div
+                                  style="
+                                    color: #475569;
+                                    font-size: 0.875rem;
+                                    margin-bottom: 0.5rem;
+                                  "
+                                >
+                                  ${activity.description}
+                                </div>
+                                <div
+                                  style="
+                                    display: flex;
+                                    gap: 1rem;
+                                    flex-wrap: wrap;
+                                    align-items: center;
+                                    font-size: 0.75rem;
+                                    color: #64748b;
+                                  "
+                                >
+                                  <span>
+                                    <strong>TX:</strong>
+                                    <code
+                                      style="
+                                        background: #f1f5f9;
+                                        padding: 0.125rem 0.375rem;
+                                        border-radius: 0.25rem;
+                                        font-family: monospace;
+                                        cursor: pointer;
+                                      "
+                                      onclick="copyToClipboard('${
+                                        activity.tx_hash
+                                      }')"
+                                      title="Click to copy full hash"
+                                    >
+                                      ${txShort}
+                                    </code>
+                                  </span>
+                                  ${
+                                    activity.block_number
+                                      ? `<span><strong>Block:</strong> ${activity.block_number}</span>`
+                                      : ""
+                                  }
+                                  <span><strong>Time:</strong> ${date}</span>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        `;
+                      })
+                      .join("")}
+                  </div>
+                `;
+        } catch (error) {
+          console.error("Error loading recent activity:", error);
+          activityContainer.innerHTML = `
+                  <div style="padding: 1rem; text-align: center; color: #dc2626;">
+                    <p>Error loading recent activity</p>
+                    <p style="font-size: 0.875rem; margin-top: 0.5rem;">
+                      ${error.message}
+                    </p>
+                  </div>
+                `;
+        }
+      }
+
+      // Helper function to copy to clipboard
+      function copyToClipboard(text) {
+        navigator.clipboard
+          .writeText(text)
+          .then(() => {
+            showNotification(
+              "Transaction hash copied to clipboard!",
+              "success"
+            );
+          })
+          .catch((err) => {
+            console.error("Failed to copy:", err);
+            alert("Transaction hash: " + text);
+          });
+      }
+
+      // Pagination state for all tables
+      const paginationState = {
+        organizations: { page: 0, limit: 10, total: 0 },
+        persons: { page: 0, limit: 10, total: 0 },
+        elections: { page: 0, limit: 10, total: 0 },
+        candidates: { page: 0, limit: 10, total: 0 },
+        voters: { page: 0, limit: 10, total: 0 },
+      };
+
+      // Helper function to render pagination controls
+      function renderPagination(tableName, containerId) {
+        const container = document.getElementById(containerId);
+        if (!container) {
+          console.warn(`Pagination container ${containerId} not found`);
+          return;
+        }
+
+        const state = paginationState[tableName];
+        const totalPages = Math.ceil(state.total / state.limit);
+
+        if (totalPages <= 1) {
+          container.innerHTML = "";
+          return;
+        }
+
+        let paginationHTML = `
+          <div style="display: flex; justify-content: space-between; align-items: center; padding: 1rem; border-top: 1px solid #e5e7eb;">
+            <div style="color: #64748b; font-size: 0.875rem;">
+              Showing ${state.page * state.limit + 1} to ${Math.min(
+          (state.page + 1) * state.limit,
+          state.total
+        )} of ${state.total}
+            </div>
+            <div style="display: flex; gap: 0.5rem; align-items: center;">
+              <button 
+                class="btn btn-sm btn-outline" 
+                onclick="changePage('${tableName}', ${state.page - 1})"
+                ${state.page === 0 ? "disabled" : ""}
+                style="${
+                  state.page === 0 ? "opacity: 0.5; cursor: not-allowed;" : ""
+                }"
+              >
+                ← Previous
+              </button>
+              <span style="padding: 0 0.5rem; color: #475569;">
+                Page ${state.page + 1} of ${totalPages}
+              </span>
+              <button 
+                class="btn btn-sm btn-outline" 
+                onclick="changePage('${tableName}', ${state.page + 1})"
+                ${state.page >= totalPages - 1 ? "disabled" : ""}
+                style="${
+                  state.page >= totalPages - 1
+                    ? "opacity: 0.5; cursor: not-allowed;"
+                    : ""
+                }"
+              >
+                Next →
+              </button>
+            </div>
+          </div>
+        `;
+        container.innerHTML = paginationHTML;
+      }
+
+      // Change page function
+      function changePage(tableName, newPage) {
+        if (newPage < 0) return;
+        paginationState[tableName].page = newPage;
+
+        switch (tableName) {
+          case "organizations":
+            loadOrganizations();
+            break;
+          case "persons":
+            loadPersons();
+            break;
+          case "elections":
+            loadElections();
+            break;
+          case "candidates":
+            loadCandidates();
+            break;
+          case "voters":
+            loadVoters();
+            break;
+        }
       }
 
       // Load organizations
       async function loadOrganizations() {
         try {
+          const state = paginationState.organizations;
           const response = await authenticatedApiCall(
-            `${API_BASE}/api/organizations/`
+            `${API_BASE}/api/organizations/?page=${state.page}&limit=${state.limit}`
           );
 
           if (!response.ok) {
@@ -2437,8 +3998,20 @@
           const data = await response.json();
           const organizations = data.items || data; // Handle both paginated and direct array responses
 
+          // Sort by newest first (descending by id)
+          const sortedOrgs = Array.isArray(organizations)
+            ? [...organizations].sort((a, b) => (b.id || 0) - (a.id || 0))
+            : [];
+
+          // Update total if available
+          if (data.total !== undefined) {
+            paginationState.organizations.total = data.total;
+          } else {
+            paginationState.organizations.total = sortedOrgs.length;
+          }
+
           const tableBody = document.getElementById("organizationsTable");
-          if (!organizations || organizations.length === 0) {
+          if (!sortedOrgs || sortedOrgs.length === 0) {
             tableBody.innerHTML = `
                     <tr>
                       <td colspan="6" style="text-align: center; padding: 2rem;">
@@ -2447,7 +4020,7 @@
                     </tr>
                   `;
           } else {
-            tableBody.innerHTML = organizations
+            tableBody.innerHTML = sortedOrgs
               .map(
                 (org) => `
                         <tr>
@@ -2482,6 +4055,9 @@
               )
               .join("");
           }
+
+          // Render pagination
+          renderPagination("organizations", "organizationsPagination");
         } catch (error) {
           console.error("Error loading organizations:", error);
           document.getElementById("organizationsTable").innerHTML = `
@@ -2498,8 +4074,14 @@
       async function loadElections() {
         try {
           console.log("DEBUG: loadElections function called!");
+          const state = paginationState.elections;
+
+          // Get organization filter
+          const orgId =
+            document.getElementById("electionsOrgFilter")?.value || "";
+
           const response = await authenticatedApiCall(
-            `${API_BASE}/api/elections/`
+            `${API_BASE}/api/elections/?page=${state.page}&limit=${state.limit}`
           );
 
           console.log(
@@ -2513,10 +4095,27 @@
 
           const data = await response.json();
           // Handle both array response and potential pagination
-          const elections = Array.isArray(data) ? data : data.items || [];
+          let elections = Array.isArray(data) ? data : data.items || [];
+
+          // Filter by organization if selected
+          if (orgId) {
+            elections = elections.filter((e) => e.organization_id == orgId);
+          }
+
+          // Sort by newest first (descending by id)
+          const sortedElections = [...elections].sort(
+            (a, b) => (b.id || 0) - (a.id || 0)
+          );
+
+          // Update total if available
+          if (data.total !== undefined) {
+            paginationState.elections.total = data.total;
+          } else {
+            paginationState.elections.total = sortedElections.length;
+          }
 
           const tableBody = document.getElementById("electionsTable");
-          if (!Array.isArray(elections) || elections.length === 0) {
+          if (!Array.isArray(sortedElections) || sortedElections.length === 0) {
             tableBody.innerHTML = `
                     <tr>
                       <td colspan="7" style="text-align: center; padding: 2rem;">
@@ -2525,7 +4124,7 @@
                     </tr>
                   `;
           } else {
-            tableBody.innerHTML = elections
+            tableBody.innerHTML = sortedElections
               .map((election) => {
                 const now = Date.now();
                 const startMs = election.start_time
@@ -2572,6 +4171,9 @@
               })
               .join("");
           }
+
+          // Render pagination
+          renderPagination("elections", "electionsPagination");
         } catch (error) {
           console.error("Error loading elections:", error);
           document.getElementById("electionsTable").innerHTML = `
@@ -2592,13 +4194,14 @@
           const electionId = document.getElementById(
             "candidatesElectionFilter"
           ).value;
+          const state = paginationState.candidates;
 
           // Build query params
           let url = `${API_BASE}/api/candidates/`;
-          const params = [];
+          const params = [`page=${state.page}`, `limit=${state.limit}`];
           if (orgId) params.push(`organization_id=${orgId}`);
           if (electionId) params.push(`election_id=${electionId}`);
-          if (params.length > 0) url += "?" + params.join("&");
+          url += "?" + params.join("&");
 
           const response = await authenticatedApiCall(url);
 
@@ -2606,10 +4209,26 @@
             throw new Error(`HTTP error! status: ${response.status}`);
           }
 
-          const candidates = await response.json();
+          const data = await response.json();
+          const candidates = Array.isArray(data) ? data : data.items || [];
+
+          // Sort by newest first (descending by id)
+          const sortedCandidates = [...candidates].sort(
+            (a, b) => (b.id || 0) - (a.id || 0)
+          );
+
+          // Update total if available
+          if (data.total !== undefined) {
+            paginationState.candidates.total = data.total;
+          } else {
+            paginationState.candidates.total = sortedCandidates.length;
+          }
 
           const tableBody = document.getElementById("candidatesTable");
-          if (!Array.isArray(candidates) || candidates.length === 0) {
+          if (
+            !Array.isArray(sortedCandidates) ||
+            sortedCandidates.length === 0
+          ) {
             tableBody.innerHTML = `
                     <tr>
                       <td colspan="6" style="text-align: center; padding: 2rem;">
@@ -2618,7 +4237,7 @@
                     </tr>
                   `;
           } else {
-            tableBody.innerHTML = candidates
+            tableBody.innerHTML = sortedCandidates
               .map(
                 (candidate) => `
                         <tr>
@@ -2632,11 +4251,6 @@
                             </span>
                           </td>
                           <td>
-                            <button class="btn btn-sm btn-outline" onclick="editCandidate(${
-                              candidate.id
-                            })">
-                              Edit
-                            </button>
                             <button class="btn btn-sm btn-danger" onclick="deleteCandidate(${
                               candidate.id
                             })">
@@ -2648,6 +4262,9 @@
               )
               .join("");
           }
+
+          // Render pagination
+          renderPagination("candidates", "candidatesPagination");
         } catch (error) {
           console.error("Error loading candidates:", error);
           document.getElementById("candidatesTable").innerHTML = `
@@ -2668,13 +4285,17 @@
           const electionId = document.getElementById(
             "votersElectionFilter"
           ).value;
+          const state = paginationState.voters;
 
           // Build query params
           let url = `${API_BASE}/api/voters/`;
-          const params = [];
+          const params = [
+            `skip=${state.page * state.limit}`,
+            `limit=${state.limit}`,
+          ];
           if (orgId) params.push(`organization_id=${orgId}`);
           if (electionId) params.push(`election_id=${electionId}`);
-          if (params.length > 0) url += "?" + params.join("&");
+          url += "?" + params.join("&");
 
           const response = await authenticatedApiCall(url);
 
@@ -2684,8 +4305,19 @@
 
           const voters = await response.json();
 
+          // Sort by newest first (descending by id)
+          const sortedVoters = Array.isArray(voters)
+            ? [...voters].sort((a, b) => (b.id || 0) - (a.id || 0))
+            : [];
+
+          // Update total (voters API doesn't return total, so estimate)
+          paginationState.voters.total =
+            sortedVoters.length < state.limit
+              ? state.page * state.limit + sortedVoters.length
+              : (state.page + 1) * state.limit + 1; // Estimate if more pages might exist
+
           const tableBody = document.getElementById("votersTable");
-          if (!Array.isArray(voters) || voters.length === 0) {
+          if (!Array.isArray(sortedVoters) || sortedVoters.length === 0) {
             tableBody.innerHTML = `
                     <tr>
                       <td colspan="7" style="text-align: center; padding: 2rem;">
@@ -2694,7 +4326,7 @@
                     </tr>
                   `;
           } else {
-            tableBody.innerHTML = voters
+            tableBody.innerHTML = sortedVoters
               .map(
                 (voter) => `
                         <tr>
@@ -2737,6 +4369,9 @@
               )
               .join("");
           }
+
+          // Render pagination
+          renderPagination("voters", "votersPagination");
         } catch (error) {
           console.error("Error loading voters:", error);
           document.getElementById("votersTable").innerHTML = `
@@ -3502,9 +5137,9 @@
                   <div class="modal-content">
                     <div class="modal-header">
                       <h3>Edit Organization</h3>
-                      <button class="btn btn-outline" onclick="closeModal()">&times;</button>
+                      <button class="btn btn-outline close-modal-btn">&times;</button>
                     </div>
-                    <form id="editOrgForm" onsubmit="updateOrganization(event, ${id})">
+                    <form id="editOrgForm">
                       <div class="form-group">
                         <label class="form-label" for="editOrgName">Organization Name</label>
                         <input type="text" id="editOrgName" class="form-input" required value="${
@@ -3525,21 +5160,50 @@
                         }</textarea>
                       </div>
                       <div class="modal-actions">
-                        <button type="button" class="btn btn-outline" onclick="closeModal()">Cancel</button>
+                        <button type="button" class="btn btn-outline cancel-modal-btn">Cancel</button>
                         <button type="submit" class="btn btn-primary">Update Organization</button>
                       </div>
                     </form>
                   </div>
                 `;
           document.body.appendChild(modal);
+
+          // Store modal reference for updateOrganization to access
+          window.currentOrgModal = modal;
+
+          // Add event listeners for closing the modal
+          const closeBtn = modal.querySelector(".close-modal-btn");
+          const cancelBtn = modal.querySelector(".cancel-modal-btn");
+          const form = modal.querySelector("#editOrgForm");
+
+          const closeModalHandler = () => {
+            if (modal && modal.parentNode) {
+              modal.remove();
+              window.currentOrgModal = null;
+            }
+          };
+
+          closeBtn.addEventListener("click", closeModalHandler);
+          cancelBtn.addEventListener("click", closeModalHandler);
+
+          form.addEventListener("submit", async (e) => {
+            e.preventDefault();
+            try {
+              await updateOrganization(e, id, modal);
+            } catch (error) {
+              console.error("Error in form submission:", error);
+            }
+          });
         } catch (error) {
           console.error("Error fetching organization:", error);
           showNotification(`Error: ${error.message}`, "error");
         }
       }
 
-      async function updateOrganization(event, id) {
-        event.preventDefault();
+      async function updateOrganization(event, id, modalElement = null) {
+        if (event) {
+          event.preventDefault();
+        }
 
         const name = document.getElementById("editOrgName").value;
         const org_address = document.getElementById("editOrgAddress").value;
@@ -3568,7 +5232,17 @@
           }
 
           showNotification("Organization updated successfully!", "success");
-          closeModal();
+
+          // Close modal - try multiple methods to ensure it closes
+          const modalToClose =
+            modalElement ||
+            window.currentOrgModal ||
+            document.querySelector(".modal");
+          if (modalToClose && modalToClose.parentNode) {
+            modalToClose.remove();
+            window.currentOrgModal = null;
+          }
+
           loadOrganizations(); // Refresh the list
         } catch (error) {
           console.error("Error updating organization:", error);
@@ -3660,9 +5334,160 @@
 
       // Modal and notification helper functions
       function closeModal() {
-        const modal = document.querySelector(".modal");
-        if (modal) {
-          modal.remove();
+        // Try to find the modal - check all modals and remove the last one (most recent)
+        const modals = document.querySelectorAll(".modal");
+        if (modals.length > 0) {
+          // Remove the last modal (most recently added)
+          modals[modals.length - 1].remove();
+        } else {
+          // Fallback: try to find any modal element
+          const modal = document.querySelector(".modal");
+          if (modal) {
+            modal.remove();
+          }
+        }
+      }
+
+      // Show edit user modal
+      async function showEditUserModal(userId) {
+        if (!userId) {
+          showNotification("User ID is required", "error");
+          return;
+        }
+
+        try {
+          // Get user details
+          const userRes = await authenticatedApiCall(
+            `${API_BASE}/api/user-management/users/${userId}`
+          );
+
+          if (!userRes.ok) {
+            throw new Error("Failed to fetch user details");
+          }
+
+          const user = await userRes.json();
+
+          const modal = document.createElement("div");
+          modal.className = "modal";
+          modal.innerHTML = `
+            <div class="modal-content">
+              <div class="modal-header">
+                <h3>Edit User</h3>
+                <button class="btn btn-outline close-modal-btn">&times;</button>
+              </div>
+              <form id="editUserForm">
+                <div class="form-group">
+                  <label class="form-label" for="editUserEmail">Email</label>
+                  <input type="email" id="editUserEmail" class="form-input" required value="${
+                    user.email || ""
+                  }">
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="editUserType">User Type</label>
+                  <select id="editUserType" class="form-input" required>
+                    <option value="super_admin" ${
+                      user.user_type === "super_admin" ? "selected" : ""
+                    }>Super Admin</option>
+                    <option value="org_admin" ${
+                      user.user_type === "org_admin" ? "selected" : ""
+                    }>Organization Admin</option>
+                    <option value="candidate" ${
+                      user.user_type === "candidate" ? "selected" : ""
+                    }>Candidate</option>
+                    <option value="voter" ${
+                      user.user_type === "voter" ? "selected" : ""
+                    }>Voter</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="editUserActive">
+                    <input type="checkbox" id="editUserActive" ${
+                      user.is_active ? "checked" : ""
+                    } style="margin-right: 0.5rem;">
+                    Active Status
+                  </label>
+                </div>
+                <div class="modal-actions">
+                  <button type="button" class="btn btn-outline cancel-modal-btn">Cancel</button>
+                  <button type="submit" class="btn btn-primary">Update User</button>
+                </div>
+              </form>
+            </div>
+          `;
+          document.body.appendChild(modal);
+
+          // Add event listeners
+          const closeBtn = modal.querySelector(".close-modal-btn");
+          const cancelBtn = modal.querySelector(".cancel-modal-btn");
+          const form = modal.querySelector("#editUserForm");
+
+          const closeModalHandler = () => {
+            if (modal && modal.parentNode) {
+              modal.remove();
+            }
+          };
+
+          closeBtn.addEventListener("click", closeModalHandler);
+          cancelBtn.addEventListener("click", closeModalHandler);
+
+          form.addEventListener("submit", async (e) => {
+            e.preventDefault();
+            try {
+              await updateUser(userId);
+            } catch (error) {
+              console.error("Error in form submission:", error);
+            }
+          });
+        } catch (error) {
+          console.error("Error loading user:", error);
+          showNotification(`Error: ${error.message}`, "error");
+        }
+      }
+
+      // Update user
+      async function updateUser(userId) {
+        const email = document.getElementById("editUserEmail").value;
+        const userType = document.getElementById("editUserType").value;
+        const isActive = document.getElementById("editUserActive").checked;
+
+        try {
+          const token = localStorage.getItem("adminToken");
+          const response = await fetch(
+            `${API_BASE}/api/user-management/users/${userId}`,
+            {
+              method: "PUT",
+              headers: {
+                "Content-Type": "application/json",
+                Authorization: `Bearer ${token}`,
+              },
+              body: JSON.stringify({
+                email: email,
+                user_type: userType,
+                is_active: isActive,
+              }),
+            }
+          );
+
+          if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(errorData.detail || "Failed to update user");
+          }
+
+          showNotification("User updated successfully!", "success");
+
+          // Close modal
+          const modal = document.querySelector(".modal");
+          if (modal) {
+            modal.remove();
+          }
+
+          // Reload settings to show updated user info
+          if (currentSection === "settings") {
+            await loadSettings();
+          }
+        } catch (error) {
+          console.error("Error updating user:", error);
+          showNotification(`Error: ${error.message}`, "error");
         }
       }
 
@@ -3716,7 +5541,7 @@
       }
 
       function editElection(id) {
-        alert(`Edit Election ${id} form will be implemented here`);
+        openEditElection(id);
       }
 
       async function deleteElection(id) {
@@ -3831,17 +5656,607 @@
         document.getElementById("electionDetailsModal").classList.add("hidden");
       }
 
-      function openEditElection(id) {
-        // For now reuse the details modal as read-only; can extend to editable
-        viewElectionDetails(id);
+      async function openEditElection(id) {
+        try {
+          console.log("openEditElection called with id:", id);
+
+          // First, make sure we hide the view/details modal if it's open
+          const detailsModal = document.getElementById("electionDetailsModal");
+          if (detailsModal && !detailsModal.classList.contains("hidden")) {
+            detailsModal.classList.add("hidden");
+          }
+
+          // Fetch election data
+          const res = await authenticatedApiCall(
+            `${API_BASE}/api/elections/${id}`
+          );
+          if (!res.ok) throw new Error(`Failed to fetch election ${id}`);
+          const election = await res.json();
+
+          // Check if election has started
+          const now = Date.now();
+          const startMs = election.start_time
+            ? Date.parse(election.start_time)
+            : null;
+          if (startMs && now >= startMs) {
+            alert(
+              "Cannot edit election after it has started. Only title and description can be edited before the election starts."
+            );
+            return;
+          }
+
+          // Get the edit modal element
+          const editModal = document.getElementById("editElectionModal");
+          if (!editModal) {
+            console.error("editElectionModal element not found!");
+            alert("Edit modal not found. Please refresh the page.");
+            return;
+          }
+
+          // Populate form fields
+          const titleInput = document.getElementById("eeTitle");
+          const descInput = document.getElementById("eeDescription");
+          const startTimeInput = document.getElementById("eeStartTime");
+          const endTimeInput = document.getElementById("eeEndTime");
+          const errorDiv = document.getElementById("editElectionError");
+
+          if (titleInput) titleInput.value = election.title || "";
+          if (descInput) descInput.value = election.description || "";
+
+          // Format datetime for input fields (convert to local datetime-local format)
+          if (startTimeInput && election.start_time) {
+            const startDate = new Date(election.start_time);
+            const startLocal = new Date(
+              startDate.getTime() - startDate.getTimezoneOffset() * 60000
+            );
+            startTimeInput.value = startLocal.toISOString().slice(0, 16);
+          }
+          if (endTimeInput && election.end_time) {
+            const endDate = new Date(election.end_time);
+            const endLocal = new Date(
+              endDate.getTime() - endDate.getTimezoneOffset() * 60000
+            );
+            endTimeInput.value = endLocal.toISOString().slice(0, 16);
+          }
+
+          if (errorDiv) errorDiv.style.display = "none";
+
+          // Store election ID for submission
+          editModal.dataset.electionId = id;
+
+          // Show modal
+          editModal.classList.remove("hidden");
+          console.log("Edit modal should now be visible");
+        } catch (err) {
+          console.error("Error loading election for edit:", err);
+          alert("Failed to load election: " + err.message);
+        }
+      }
+
+      function hideEditElection() {
+        document.getElementById("editElectionModal").classList.add("hidden");
+        // Clear form
+        document.getElementById("eeTitle").value = "";
+        document.getElementById("eeDescription").value = "";
+        document.getElementById("eeStartTime").value = "";
+        document.getElementById("eeEndTime").value = "";
+        document.getElementById("editElectionError").style.display = "none";
+        delete document.getElementById("editElectionModal").dataset.electionId;
+      }
+
+      async function submitEditElection() {
+        const electionId =
+          document.getElementById("editElectionModal").dataset.electionId;
+        if (!electionId) {
+          alert("Error: Election ID not found");
+          return;
+        }
+
+        const title = document.getElementById("eeTitle").value.trim();
+        if (!title) {
+          document.getElementById("editElectionError").textContent =
+            "Title is required";
+          document.getElementById("editElectionError").style.display = "block";
+          return;
+        }
+
+        const description = document
+          .getElementById("eeDescription")
+          .value.trim();
+
+        const startTime = document.getElementById("eeStartTime").value;
+        const endTime = document.getElementById("eeEndTime").value;
+
+        if (!endTime) {
+          document.getElementById("editElectionError").textContent =
+            "End time is required";
+          document.getElementById("editElectionError").style.display = "block";
+          return;
+        }
+
+        try {
+          // Show loading state
+          const submitBtn = document.querySelector(
+            "#editElectionModal .btn-primary"
+          );
+          const originalText = submitBtn.textContent;
+          submitBtn.disabled = true;
+          submitBtn.textContent = "Updating...";
+
+          // Hide previous errors
+          document.getElementById("editElectionError").style.display = "none";
+
+          // Prepare update data
+          const updateData = {
+            title: title,
+            description: description || null,
+          };
+
+          // Add times if provided
+          if (startTime) {
+            updateData.start_time = new Date(startTime).toISOString();
+          }
+          if (endTime) {
+            updateData.end_time = new Date(endTime).toISOString();
+          }
+
+          // Make API call
+          const response = await authenticatedApiCall(
+            `${API_BASE}/api/elections/${electionId}`,
+            {
+              method: "PUT",
+              headers: {
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify(updateData),
+            }
+          );
+
+          if (!response.ok) {
+            const errorData = await response
+              .json()
+              .catch(() => ({ detail: "Unknown error" }));
+            throw new Error(
+              errorData.detail || `Update failed (${response.status})`
+            );
+          }
+
+          // Success - close modal and refresh list
+          hideEditElection();
+          await loadElections();
+
+          // Show success notification
+          showNotification("Election updated successfully", "success");
+        } catch (error) {
+          console.error("Error updating election:", error);
+          document.getElementById("editElectionError").textContent =
+            error.message || "Failed to update election";
+          document.getElementById("editElectionError").style.display = "block";
+
+          // Re-enable button
+          const submitBtn = document.querySelector(
+            "#editElectionModal .btn-primary"
+          );
+          submitBtn.disabled = false;
+          submitBtn.textContent = "Update Election";
+        }
       }
 
       function showCreateCandidate() {
-        alert("Create Candidate form will be implemented here");
+        loadElectionsForAddCandidate();
+        document.getElementById("addCandidateModal").classList.remove("hidden");
       }
 
-      function editCandidate(id) {
-        alert(`Edit Candidate ${id} form will be implemented here`);
+      function hideAddCandidate() {
+        document.getElementById("addCandidateModal").classList.add("hidden");
+        document.getElementById("acElection").value = "";
+        document.getElementById("acCandidateUsersContainer").style.display =
+          "none";
+        document.getElementById("acCandidateUsersList").innerHTML =
+          '<div style="padding: 1rem; text-align: center; color: #64748b;">Select an election first</div>';
+      }
+
+      async function loadElectionsForAddCandidate() {
+        try {
+          const res = await authenticatedApiCall(`${API_BASE}/api/elections/`);
+          if (!res.ok) {
+            throw new Error(`Failed to load elections: ${res.status}`);
+          }
+          const data = await res.json();
+          const elections = Array.isArray(data) ? data : data.items || [];
+
+          const select = document.getElementById("acElection");
+          select.innerHTML = '<option value="">Select an election</option>';
+          elections.forEach((election) => {
+            const option = document.createElement("option");
+            option.value = election.id;
+            option.textContent = `${election.title} (Org: ${election.organization_id})`;
+            option.dataset.orgId = election.organization_id;
+            select.appendChild(option);
+          });
+        } catch (e) {
+          console.error("Failed to load elections:", e);
+          showNotification("Failed to load elections", "error");
+        }
+      }
+
+      async function loadCandidateUsersForElection() {
+        const electionId = document.getElementById("acElection").value;
+        const container = document.getElementById("acCandidateUsersContainer");
+        const list = document.getElementById("acCandidateUsersList");
+
+        if (!electionId) {
+          container.style.display = "none";
+          list.innerHTML =
+            '<div style="padding: 1rem; text-align: center; color: #64748b;">Select an election first</div>';
+          return;
+        }
+
+        try {
+          // Get the selected election to get its organization_id
+          const electionOption =
+            document.getElementById("acElection").selectedOptions[0];
+          const organizationId = electionOption.dataset.orgId;
+
+          if (!organizationId) {
+            throw new Error(
+              "Could not determine organization for selected election"
+            );
+          }
+
+          // Show loading state
+          list.innerHTML =
+            '<div style="padding: 1rem; text-align: center; color: #64748b;">Loading candidate users...</div>';
+          container.style.display = "block";
+          document.getElementById("acSelectAllBtn").textContent = "Select All";
+
+          // Get candidate addresses for the organization
+          const res = await authenticatedApiCall(
+            `${API_BASE}/api/user-management/organization/${organizationId}/candidate-addresses`
+          );
+
+          if (!res.ok) {
+            throw new Error(`Failed to load candidate users: ${res.status}`);
+          }
+
+          const data = await res.json();
+          const candidateAddresses = data.candidate_addresses || [];
+
+          if (candidateAddresses.length === 0) {
+            list.innerHTML =
+              '<div style="padding: 1rem; text-align: center; color: #64748b;">No candidate users found for this organization</div>';
+            return;
+          }
+
+          // For each candidate address, we need to get the person_id
+          // We'll fetch user details to get person_id
+          const candidateUsers = [];
+          for (const candidateAddr of candidateAddresses) {
+            try {
+              const userRes = await authenticatedApiCall(
+                `${API_BASE}/api/user-management/users/${candidateAddr.user_id}`
+              );
+              if (userRes.ok) {
+                const user = await userRes.json();
+                candidateUsers.push({
+                  user_id: candidateAddr.user_id,
+                  person_id: user.person_id,
+                  person_name: candidateAddr.person_name,
+                  eth_address: candidateAddr.eth_address,
+                });
+              }
+            } catch (e) {
+              console.error(`Failed to load user ${candidateAddr.user_id}:`, e);
+            }
+          }
+
+          // Display candidate users with checkboxes
+          if (candidateUsers.length === 0) {
+            list.innerHTML =
+              '<div style="padding: 1rem; text-align: center; color: #64748b;">No candidate users with person information found</div>';
+            return;
+          }
+
+          list.innerHTML = candidateUsers
+            .map(
+              (candidate) => `
+                <div style="padding: 0.75rem; border-bottom: 1px solid #e5e7eb; display: flex; align-items: center; gap: 0.75rem;">
+                  <input 
+                    type="checkbox" 
+                    class="ac-candidate-checkbox" 
+                    data-user-id="${candidate.user_id}"
+                    data-person-id="${candidate.person_id}"
+                    data-eth-address="${candidate.eth_address}"
+                    id="ac-candidate-${candidate.user_id}"
+                  />
+                  <label for="ac-candidate-${candidate.user_id}" style="flex: 1; cursor: pointer;">
+                    <div style="font-weight: 500;">${candidate.person_name}</div>
+                    <div style="font-size: 0.875rem; color: #64748b; font-family: monospace;">
+                      ${candidate.eth_address}
+                    </div>
+                  </label>
+                </div>
+              `
+            )
+            .join("");
+        } catch (e) {
+          console.error("Failed to load candidate users:", e);
+          list.innerHTML = `<div style="padding: 1rem; text-align: center; color: #ef4444;">Error: ${e.message}</div>`;
+        }
+      }
+
+      function toggleSelectAllCandidates() {
+        const checkboxes = document.querySelectorAll(".ac-candidate-checkbox");
+        const selectAllBtn = document.getElementById("acSelectAllBtn");
+        const allChecked = Array.from(checkboxes).every((cb) => cb.checked);
+
+        checkboxes.forEach((cb) => {
+          cb.checked = !allChecked;
+        });
+
+        selectAllBtn.textContent = allChecked ? "Select All" : "Deselect All";
+      }
+
+      async function submitAddCandidates() {
+        const electionId = document.getElementById("acElection").value;
+        if (!electionId) {
+          showNotification("Please select an election", "error");
+          return;
+        }
+
+        // Get selected candidates
+        const checkboxes = document.querySelectorAll(
+          ".ac-candidate-checkbox:checked"
+        );
+        if (checkboxes.length === 0) {
+          showNotification("Please select at least one candidate", "error");
+          return;
+        }
+
+        const submitBtn = document.getElementById("acSubmitBtn");
+        submitBtn.disabled = true;
+        submitBtn.textContent = "Adding candidates...";
+
+        try {
+          const candidates = Array.from(checkboxes).map((cb) => ({
+            person_id: parseInt(cb.dataset.personId),
+            election_id: parseInt(electionId),
+            onchain_address: cb.dataset.ethAddress,
+          }));
+
+          // Create candidates one by one
+          let successCount = 0;
+          let errorCount = 0;
+          const errors = [];
+
+          for (const candidate of candidates) {
+            try {
+              // Note: Creating candidates requires authentication with the candidate's address
+              // For admin, we might need a different endpoint or approach
+              // For now, we'll try the standard endpoint
+              const res = await authenticatedApiCall(
+                `${API_BASE}/api/candidates/`,
+                {
+                  method: "POST",
+                  headers: {
+                    "Content-Type": "application/json",
+                  },
+                  body: JSON.stringify(candidate),
+                }
+              );
+
+              if (res.ok) {
+                successCount++;
+              } else {
+                errorCount++;
+                const errorData = await res
+                  .json()
+                  .catch(() => ({ detail: res.statusText }));
+                errors.push(
+                  `${candidate.onchain_address}: ${
+                    errorData.detail || res.statusText
+                  }`
+                );
+              }
+            } catch (e) {
+              errorCount++;
+              errors.push(`${candidate.onchain_address}: ${e.message}`);
+            }
+          }
+
+          hideAddCandidate();
+          await loadCandidates();
+
+          if (errorCount === 0) {
+            showNotification(
+              `Successfully added ${successCount} candidate(s) to the election`,
+              "success"
+            );
+          } else {
+            showNotification(
+              `Added ${successCount} candidate(s), but ${errorCount} failed. ${errors.join(
+                "; "
+              )}`,
+              "warning"
+            );
+          }
+        } catch (e) {
+          console.error("Error adding candidates:", e);
+          showNotification(`Failed to add candidates: ${e.message}`, "error");
+        } finally {
+          submitBtn.disabled = false;
+          submitBtn.textContent = "Add Candidates";
+        }
+      }
+
+      // Edit candidate
+      async function editCandidate(id) {
+        try {
+          // Get candidate details
+          const candidateRes = await authenticatedApiCall(
+            `${API_BASE}/api/candidates/${id}`
+          );
+
+          if (!candidateRes.ok) {
+            throw new Error("Failed to fetch candidate details");
+          }
+
+          const candidate = await candidateRes.json();
+
+          const modal = document.createElement("div");
+          modal.className = "modal";
+          modal.setAttribute("data-candidate-modal", id);
+          modal.innerHTML = `
+            <div class="modal-content">
+              <div class="modal-header">
+                <h3>Edit Candidate</h3>
+                <button class="btn btn-outline close-modal-btn">&times;</button>
+              </div>
+              <form id="editCandidateForm">
+                <div class="form-group">
+                  <label class="form-label">Candidate ID</label>
+                  <input type="text" class="form-input" value="${
+                    candidate.id
+                  }" disabled>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Person Name</label>
+                  <input type="text" class="form-input" value="${
+                    candidate.person_name || "N/A"
+                  }" disabled>
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="editCandidateOnchainAddress">On-Chain Address</label>
+                  <input 
+                    type="text" 
+                    id="editCandidateOnchainAddress" 
+                    class="form-input" 
+                    required 
+                    value="${candidate.onchain_address || ""}"
+                    pattern="^0x[a-fA-F0-9]{40}$"
+                    placeholder="0x..."
+                  >
+                  <small class="form-help">Enter a valid Ethereum address (0x followed by 40 hex characters)</small>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Ethereum Address (Display)</label>
+                  <input 
+                    type="text" 
+                    class="form-input" 
+                    value="${
+                      candidate.eth_address ||
+                      candidate.onchain_address ||
+                      "N/A"
+                    }" 
+                    disabled 
+                    style="font-family: monospace; font-size: 0.875rem;"
+                  >
+                </div>
+                <div style="padding: 1rem; background: #fef3c7; border-left: 4px solid #f59e0b; border-radius: 0.375rem; margin-bottom: 1rem;">
+                  <p style="color: #92400e; font-size: 0.875rem; margin: 0;">
+                    <strong>Note:</strong> Candidate information is linked to a person. To change the person, 
+                    you may need to delete and recreate the candidate. Only the on-chain address can be updated here.
+                  </p>
+                </div>
+                <div class="modal-actions">
+                  <button type="button" class="btn btn-outline cancel-modal-btn">Cancel</button>
+                  <button type="submit" class="btn btn-primary">Update Candidate</button>
+                </div>
+              </form>
+            </div>
+          `;
+          document.body.appendChild(modal);
+
+          // Store modal reference
+          window.currentCandidateModal = modal;
+
+          // Add event listeners
+          const closeBtn = modal.querySelector(".close-modal-btn");
+          const cancelBtn = modal.querySelector(".cancel-modal-btn");
+          const form = modal.querySelector("#editCandidateForm");
+
+          const closeModalHandler = () => {
+            if (modal && modal.parentNode) {
+              modal.remove();
+              window.currentCandidateModal = null;
+            }
+          };
+
+          closeBtn.addEventListener("click", closeModalHandler);
+          cancelBtn.addEventListener("click", closeModalHandler);
+
+          form.addEventListener("submit", async (e) => {
+            e.preventDefault();
+            try {
+              await updateCandidate(id, modal);
+            } catch (error) {
+              console.error("Error in form submission:", error);
+            }
+          });
+        } catch (error) {
+          console.error("Error loading candidate:", error);
+          showNotification(`Error: ${error.message}`, "error");
+        }
+      }
+
+      // Update candidate
+      async function updateCandidate(id, modalElement = null) {
+        const onchainAddress = document.getElementById(
+          "editCandidateOnchainAddress"
+        ).value;
+
+        // Validate Ethereum address format
+        if (!onchainAddress.match(/^0x[a-fA-F0-9]{40}$/)) {
+          showNotification(
+            "Invalid Ethereum address format. Must be 0x followed by 40 hex characters.",
+            "error"
+          );
+          return;
+        }
+
+        try {
+          const token = localStorage.getItem("adminToken");
+
+          // Note: This endpoint may need to be created in the backend
+          // For now, we'll try to use PUT /api/candidates/{id}
+          const response = await fetch(`${API_BASE}/api/candidates/${id}`, {
+            method: "PUT",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${token}`,
+            },
+            body: JSON.stringify({
+              onchain_address: onchainAddress,
+            }),
+          });
+
+          if (!response.ok) {
+            if (response.status === 404) {
+              throw new Error(
+                "Update endpoint not found. Please ensure the backend has a PUT /api/candidates/{id} endpoint."
+              );
+            }
+            const errorData = await response.json();
+            throw new Error(errorData.detail || "Failed to update candidate");
+          }
+
+          showNotification("Candidate updated successfully!", "success");
+
+          // Close modal
+          const modalToClose =
+            modalElement ||
+            window.currentCandidateModal ||
+            document.querySelector(".modal");
+          if (modalToClose && modalToClose.parentNode) {
+            modalToClose.remove();
+            window.currentCandidateModal = null;
+          }
+
+          await loadCandidates(); // Refresh the candidates list
+        } catch (error) {
+          console.error("Error updating candidate:", error);
+          showNotification(`Error: ${error.message}`, "error");
+        }
       }
 
       function deleteCandidate(id) {
@@ -4197,17 +6612,56 @@
       // Persons Management Functions
       async function loadPersons() {
         try {
-          const res = await authenticatedApiCall(`${API_BASE}/api/persons/`);
+          const state = paginationState.persons;
+          const res = await authenticatedApiCall(
+            `${API_BASE}/api/persons/?page=${state.page}&limit=${state.limit}`
+          );
           if (!res.ok) {
-            throw new Error(`Failed to load persons: ${res.status}`);
+            // Handle different error statuses
+            if (res.status === 403) {
+              const errorData = await res.json().catch(() => ({}));
+              const errorMessage =
+                errorData.detail ||
+                "You don't have permission to view persons. Super admin access required.";
+              document.getElementById("personsTable").innerHTML = `
+                <tr>
+                  <td colspan="5" style="text-align: center; padding: 2rem; color: #f59e0b">
+                    <strong>Access Denied</strong><br>
+                    ${errorMessage}
+                  </td>
+                </tr>
+              `;
+              return;
+            } else if (res.status === 401) {
+              // This should be handled by authenticatedApiCall, but just in case
+              throw new Error("Authentication failed. Please log in again.");
+            } else {
+              throw new Error(`Failed to load persons: ${res.status}`);
+            }
           }
-          const persons = await res.json();
+          const data = await res.json();
+          const persons = Array.isArray(data) ? data : data.items || [];
+
+          // Backend already sorts by newest first (created_at desc), so no need to sort again
+          // Update total - backend doesn't return total, so estimate based on current page
+          // If we got a full page, assume there might be more
+          if (data.total !== undefined) {
+            paginationState.persons.total = data.total;
+          } else {
+            // Estimate: if we got a full page, there might be more
+            paginationState.persons.total =
+              persons.length < state.limit
+                ? state.page * state.limit + persons.length
+                : (state.page + 1) * state.limit + 1; // Estimate if more pages might exist
+          }
+
           displayPersons(persons);
+          renderPagination("persons", "personsPagination");
         } catch (e) {
           console.error("Failed to load persons:", e);
           document.getElementById("personsTable").innerHTML = `
             <tr>
-              <td colspan="6" style="text-align: center; padding: 2rem; color: #ef4444">
+              <td colspan="5" style="text-align: center; padding: 2rem; color: #ef4444">
                 Failed to load persons: ${e.message}
               </td>
             </tr>
@@ -4547,23 +7001,72 @@
       // User Management Functions
       let currentPersonId = null;
 
-      function showCreateUserModal(personId, personName) {
+      async function showCreateUserModal(personId, personName) {
         currentPersonId = personId;
         document.getElementById("cuPersonName").value = personName;
-        document.getElementById("cuEmail").value = "";
         document.getElementById("cuEthAddress").value = "";
         document.getElementById("cuUserType").value = "";
         document.getElementById("cuOrganization").value = "";
 
-        // Load organizations for ORG_ADMIN role
-        loadOrganizationsForUser();
+        // Hide organization field initially
+        document.getElementById("cuOrganizationGroup").style.display = "none";
+
+        try {
+          // Fetch person data to get email and organization_id
+          const res = await authenticatedApiCall(
+            `${API_BASE}/api/persons/${personId}`
+          );
+          if (!res.ok) {
+            throw new Error(`Failed to load person: ${res.status}`);
+          }
+          const person = await res.json();
+
+          // Pre-fill email from person's email
+          document.getElementById("cuEmail").value = person.email || "";
+
+          // Store person's organization_id for later use
+          window.currentPersonOrgId = person.organization_id;
+
+          // Load organizations and pre-select person's organization
+          await loadOrganizationsForUser();
+          if (person.organization_id) {
+            document.getElementById("cuOrganization").value =
+              person.organization_id;
+          }
+        } catch (e) {
+          console.error("Failed to load person data:", e);
+          showNotification(
+            "Failed to load person data. Please try again.",
+            "error"
+          );
+          return;
+        }
 
         document.getElementById("createUserModal").classList.remove("hidden");
+      }
+
+      function handleUserTypeChange() {
+        const userType = document.getElementById("cuUserType").value;
+        const orgGroup = document.getElementById("cuOrganizationGroup");
+
+        // Only show organization field for ORG_ADMIN role
+        if (userType === "ORG_ADMIN") {
+          orgGroup.style.display = "block";
+          // Pre-select person's organization if available
+          if (window.currentPersonOrgId) {
+            document.getElementById("cuOrganization").value =
+              window.currentPersonOrgId;
+          }
+        } else {
+          orgGroup.style.display = "none";
+          document.getElementById("cuOrganization").value = "";
+        }
       }
 
       function hideCreateUser() {
         document.getElementById("createUserModal").classList.add("hidden");
         currentPersonId = null;
+        window.currentPersonOrgId = null;
       }
 
       async function loadOrganizationsForUser() {
@@ -4596,12 +7099,20 @@
             .getElementById("cuEthAddress")
             .value.trim();
           const userType = document.getElementById("cuUserType").value;
-          const organizationId =
-            document.getElementById("cuOrganization").value;
+          let organizationId = document.getElementById("cuOrganization").value;
 
           if (!email || !ethAddress || !userType) {
             showNotification("Please fill in all required fields", "error");
             return;
+          }
+
+          // For ORG_ADMIN, use person's organization if not explicitly selected
+          if (
+            userType === "ORG_ADMIN" &&
+            !organizationId &&
+            window.currentPersonOrgId
+          ) {
+            organizationId = window.currentPersonOrgId.toString();
           }
 
           if (userType === "ORG_ADMIN" && !organizationId) {
@@ -4635,11 +7146,34 @@
 
           if (!res.ok) {
             const errorData = await res.json();
-            throw new Error(
-              `Create failed (${res.status}): ${
-                errorData.detail || res.statusText
-              }`
-            );
+            const errorMessage =
+              errorData.detail || res.statusText || "Unknown error";
+
+            // Provide more user-friendly error messages
+            if (res.status === 400) {
+              if (
+                errorMessage.includes("already has a") &&
+                errorMessage.includes("account with this Ethereum address")
+              ) {
+                throw new Error(
+                  "This person already has an account with this role and Ethereum address. Use a different address or role."
+                );
+              } else if (
+                errorMessage.includes("already registered to another person")
+              ) {
+                throw new Error(
+                  "This Ethereum address is already registered to another person. Please use a different address."
+                );
+              } else if (errorMessage.includes("already registered")) {
+                throw new Error(
+                  "This email is already registered. Please use a different email or check existing users."
+                );
+              } else {
+                throw new Error(errorMessage);
+              }
+            } else {
+              throw new Error(`Create failed (${res.status}): ${errorMessage}`);
+            }
           }
 
           const result = await res.json();
@@ -4687,8 +7221,11 @@
           }
           const person = await personRes.json();
 
-          if (person.user) {
-            // Person has a user account
+          // Use users array if available, otherwise fall back to single user
+          const users = person.users || (person.user ? [person.user] : []);
+
+          if (users.length > 0) {
+            // Person has user account(s) - display all users
             usersList.innerHTML = `
               <table class="users-table">
                 <thead>
@@ -4702,31 +7239,39 @@
                   </tr>
                 </thead>
                 <tbody>
-                  <tr>
-                    <td>${person.user.id}</td>
-                    <td>${person.user.email}</td>
-                    <td>${
-                      getUserEthAddress(person.user.id) || "Loading..."
-                    }</td>
-                    <td><span class="user-role-badge user-role-${person.user.user_type
-                      .toLowerCase()
-                      .replace("_", "-")}">${person.user.user_type}</span></td>
-                    <td>${person.user.is_active ? "Active" : "Inactive"}</td>
-                    <td>
-                      <button class="btn btn-sm btn-outline" onclick="editUser(${
-                        person.user.id
-                      })">Edit</button>
-                      <button class="btn btn-sm btn-danger" onclick="deleteUser(${
-                        person.user.id
-                      })">Delete</button>
-                    </td>
-                  </tr>
+                  ${users
+                    .map(
+                      (user) => `
+                    <tr>
+                      <td>${user.id}</td>
+                      <td>${user.email}</td>
+                      <td id="eth-address-${user.id}">${
+                        getUserEthAddress(user.id) || "Loading..."
+                      }</td>
+                      <td><span class="user-role-badge user-role-${user.user_type
+                        .toLowerCase()
+                        .replace("_", "-")}">${user.user_type}</span></td>
+                      <td>${user.is_active ? "Active" : "Inactive"}</td>
+                      <td>
+                        <button class="btn btn-sm btn-outline" onclick="editUser(${
+                          user.id
+                        })">Edit</button>
+                        <button class="btn btn-sm btn-danger" onclick="deleteUser(${
+                          user.id
+                        })">Delete</button>
+                      </td>
+                    </tr>
+                  `
+                    )
+                    .join("")}
                 </tbody>
               </table>
             `;
 
-            // Load eth addresses after rendering
-            loadUserAddresses(person.user.id, personId);
+            // Load eth addresses for all users after rendering
+            users.forEach((user) => {
+              loadUserAddresses(user.id, personId);
+            });
           } else {
             usersList.innerHTML = `
               <div style="text-align: center; padding: 1rem; color: #64748b;">
@@ -4758,7 +7303,9 @@
           );
 
           if (res.ok) {
-            const addresses = await res.json();
+            const responseData = await res.json();
+            // API returns { user_id, addresses: [...] }
+            const addresses = responseData.addresses || [];
             let primaryAddress = "";
             if (addresses && addresses.length > 0) {
               // Get the first active address
@@ -4771,21 +7318,39 @@
 
             userEthAddresses[userId] = primaryAddress;
 
-            // Update the display
-            const cell = document.querySelector(
-              `#users-list-${personId} td:nth-child(3)`
-            );
+            // Update the display using the ID selector for more reliable targeting
+            const cell = document.getElementById(`eth-address-${userId}`);
             if (cell) {
               cell.textContent = primaryAddress;
+            } else {
+              // Fallback to nth-child selector (now 2nd column after removing email)
+              const fallbackCell = document.querySelector(
+                `#users-list-${personId} td:nth-child(2)`
+              );
+              if (fallbackCell) {
+                fallbackCell.textContent = primaryAddress;
+              }
+            }
+          } else {
+            // API call failed, show error
+            const cell = document.getElementById(`eth-address-${userId}`);
+            if (cell) {
+              cell.textContent = "Failed to load";
             }
           }
         } catch (e) {
           console.error("Failed to load user addresses:", e);
-          const cell = document.querySelector(
-            `#users-list-${personId} td:nth-child(3)`
-          );
+          const cell = document.getElementById(`eth-address-${userId}`);
           if (cell) {
             cell.textContent = "N/A";
+          } else {
+            // Fallback to nth-child selector
+            const fallbackCell = document.querySelector(
+              `#users-list-${personId} td:nth-child(2)`
+            );
+            if (fallbackCell) {
+              fallbackCell.textContent = "N/A";
+            }
           }
         }
       }
@@ -5085,8 +7650,251 @@
         showAddVoter();
       }
 
-      function editVoter(id) {
-        alert(`Edit Voter ${id} form will be implemented here`);
+      // Edit voter
+      async function editVoter(id) {
+        try {
+          // Get voter details
+          const voterRes = await authenticatedApiCall(
+            `${API_BASE}/api/voters/${id}`
+          );
+
+          if (!voterRes.ok) {
+            throw new Error("Failed to fetch voter details");
+          }
+
+          const voter = await voterRes.json();
+
+          // Get elections for dropdown
+          let elections = [];
+          try {
+            const electionsRes = await authenticatedApiCall(
+              `${API_BASE}/api/elections/`
+            );
+            if (electionsRes.ok) {
+              elections = await electionsRes.json();
+            }
+          } catch (e) {
+            console.error("Error loading elections:", e);
+          }
+
+          const modal = document.createElement("div");
+          modal.className = "modal";
+          modal.setAttribute("data-voter-modal", id); // Add identifier
+          modal.innerHTML = `
+            <div class="modal-content">
+              <div class="modal-header">
+                <h3>Edit Voter</h3>
+                <button class="btn btn-outline close-modal-btn">&times;</button>
+              </div>
+              <form id="editVoterForm">
+                <div class="form-group">
+                  <label class="form-label">Voter ID</label>
+                  <input type="text" class="form-input" value="${
+                    voter.id
+                  }" disabled>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Ethereum Address</label>
+                  <input type="text" class="form-input" value="${
+                    voter.eth_address || "N/A"
+                  }" disabled style="font-family: monospace; font-size: 0.875rem;">
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="editVoterElection">Election</label>
+                  <select id="editVoterElection" class="form-input" required>
+                    ${elections
+                      .map(
+                        (election) =>
+                          `<option value="${election.id}" ${
+                            election.id === voter.election_id ? "selected" : ""
+                          }>${
+                            election.name || `Election ${election.id}`
+                          }</option>`
+                      )
+                      .join("")}
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="editVoterStatus">Status</label>
+                  <select id="editVoterStatus" class="form-input" required>
+                    <option value="eligible" ${
+                      voter.status === "eligible" ? "selected" : ""
+                    }>Eligible</option>
+                    <option value="voted" ${
+                      voter.status === "voted" ? "selected" : ""
+                    }>Voted</option>
+                    <option value="disqualified" ${
+                      voter.status === "disqualified" ? "selected" : ""
+                    }>Disqualified</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Vote Status</label>
+                  <div style="padding: 0.75rem; background: #f8fafc; border-radius: 0.375rem;">
+                    <span style="color: ${
+                      voter.has_voted ? "#10b981" : "#64748b"
+                    }; font-weight: 500;">
+                      ${voter.has_voted ? "✅ Has Voted" : "⏳ Not Voted Yet"}
+                    </span>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Token Information</label>
+                  <div style="padding: 0.75rem; background: #f8fafc; border-radius: 0.375rem;">
+                    <div style="margin-bottom: 0.5rem;">
+                      <span style="color: #64748b; font-size: 0.875rem;">Token Status: </span>
+                      <span style="color: ${
+                        voter.access_token ? "#10b981" : "#f59e0b"
+                      }; font-weight: 500;">
+                        ${
+                          voter.access_token ? "✅ Token Issued" : "⚠️ No Token"
+                        }
+                      </span>
+                    </div>
+                    ${
+                      voter.access_token_used !== undefined
+                        ? `
+                      <div style="margin-bottom: 0.5rem;">
+                        <span style="color: #64748b; font-size: 0.875rem;">Token Used: </span>
+                        <span style="color: ${
+                          voter.access_token_used ? "#10b981" : "#64748b"
+                        }; font-weight: 500;">
+                          ${voter.access_token_used ? "✅ Yes" : "❌ No"}
+                        </span>
+                      </div>
+                    `
+                        : ""
+                    }
+                    ${
+                      voter.election_id
+                        ? `
+                      <button type="button" class="btn btn-primary" onclick="issueTokenToVoterFromModal(${voter.id}, ${voter.election_id})" style="width: 100%; margin-top: 0.5rem;">
+                        🎫 Issue/Re-issue Token
+                      </button>
+                    `
+                        : ""
+                    }
+                  </div>
+                </div>
+                <div class="modal-actions">
+                  <button type="button" class="btn btn-outline cancel-modal-btn">Cancel</button>
+                  <button type="submit" class="btn btn-primary">Update Voter</button>
+                </div>
+              </form>
+            </div>
+          `;
+          document.body.appendChild(modal);
+
+          // Store modal reference for updateVoter to access
+          window.currentVoterModal = modal;
+
+          // Add event listeners
+          const closeBtn = modal.querySelector(".close-modal-btn");
+          const cancelBtn = modal.querySelector(".cancel-modal-btn");
+          const form = modal.querySelector("#editVoterForm");
+
+          const closeModalHandler = () => {
+            if (modal && modal.parentNode) {
+              modal.remove();
+              window.currentVoterModal = null;
+            }
+          };
+
+          closeBtn.addEventListener("click", closeModalHandler);
+          cancelBtn.addEventListener("click", closeModalHandler);
+
+          form.addEventListener("submit", async (e) => {
+            e.preventDefault();
+            try {
+              await updateVoter(id, modal);
+            } catch (error) {
+              console.error("Error in form submission:", error);
+            }
+          });
+        } catch (error) {
+          console.error("Error loading voter:", error);
+          showNotification(`Error: ${error.message}`, "error");
+        }
+      }
+
+      // Update voter
+      async function updateVoter(id, modalElement = null) {
+        const electionId = parseInt(
+          document.getElementById("editVoterElection").value
+        );
+        const status = document.getElementById("editVoterStatus").value;
+
+        try {
+          const token = localStorage.getItem("adminToken");
+          const response = await fetch(`${API_BASE}/api/voters/${id}`, {
+            method: "PUT",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${token}`,
+            },
+            body: JSON.stringify({
+              election_id: electionId,
+              status: status,
+            }),
+          });
+
+          if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(errorData.detail || "Failed to update voter");
+          }
+
+          showNotification("Voter updated successfully!", "success");
+
+          // Close modal - try multiple methods to ensure it closes
+          const modalToClose =
+            modalElement ||
+            window.currentVoterModal ||
+            document.querySelector(".modal");
+          if (modalToClose && modalToClose.parentNode) {
+            modalToClose.remove();
+            window.currentVoterModal = null;
+          }
+
+          await loadVoters(); // Refresh the voters list
+        } catch (error) {
+          console.error("Error updating voter:", error);
+          showNotification(`Error: ${error.message}`, "error");
+        }
+      }
+
+      // Issue token from modal
+      async function issueTokenToVoterFromModal(voterId, electionId) {
+        try {
+          const token = localStorage.getItem("adminToken");
+          const response = await fetch(
+            `${API_BASE}/api/vote-tokens/elections/${electionId}/voters/${voterId}/issue`,
+            {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                Authorization: `Bearer ${token}`,
+              },
+            }
+          );
+
+          if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(errorData.detail || "Failed to issue token");
+          }
+
+          showNotification("Token issued successfully!", "success");
+
+          // Close modal
+          const modal = document.querySelector(".modal");
+          if (modal) {
+            modal.remove();
+          }
+
+          await loadVoters(); // Refresh the voters list
+        } catch (error) {
+          console.error("Error issuing token:", error);
+          showNotification(`Error: ${error.message}`, "error");
+        }
       }
 
       function deleteVoter(id) {

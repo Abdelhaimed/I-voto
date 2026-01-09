@@ -274,14 +274,110 @@ class ElectionService:
         return self.db.query(Election).offset(skip).limit(limit).all()
 
     def update_election(self, user, election_id: int, election: ElectionUpdate) -> Election:
-        """Update an election. Only super admin can do this."""
+        """Update an election. Only super admin can do this.
+        Can edit: title, description, start_time, end_time, and candidate_addresses.
+        Only allowed before the election starts.
+        """
         self.validate_super_admin(user)
         db_election = self.get_election(user, election_id)
+        
+        # Check if election has already started
+        now = datetime.now(timezone.utc)
+        if db_election.start_time and db_election.start_time <= now:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Cannot edit election after it has started"
+            )
+        
         update_data = election.dict(exclude_unset=True)
-        for field, value in update_data.items():
-            setattr(db_election, field, value)
+        
+        # Fields that can be edited
+        allowed_fields = {'title', 'description', 'start_time', 'end_time'}
+        
+        # Check for disallowed fields (excluding candidate_addresses which is handled separately)
+        disallowed_fields = set(update_data.keys()) - allowed_fields - {'candidate_addresses', 'candidate_lists', 'organization_id'}
+        if disallowed_fields:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Cannot edit fields: {', '.join(disallowed_fields)}"
+            )
+        
+        # Update database fields
+        for field in allowed_fields:
+            if field in update_data:
+                setattr(db_election, field, update_data[field])
+        
+        # Validate times if both are being updated
+        if 'start_time' in update_data or 'end_time' in update_data:
+            new_start_time = update_data.get('start_time', db_election.start_time)
+            new_end_time = update_data.get('end_time', db_election.end_time)
+            
+            if new_start_time and new_end_time:
+                if new_start_time >= new_end_time:
+                    raise HTTPException(
+                        status_code=status.HTTP_400_BAD_REQUEST,
+                        detail="Start time must be before end time"
+                    )
+                if new_start_time <= now:
+                    raise HTTPException(
+                        status_code=status.HTTP_400_BAD_REQUEST,
+                        detail="Start time must be in the future"
+                    )
+        
         self.db.commit()
         self.db.refresh(db_election)
+        
+        # Update on-chain if election was registered on-chain and we're updating times or candidates
+        if db_election.tx_hash and (update_data.get('start_time') or update_data.get('end_time') or update_data.get('candidate_addresses')):
+            try:
+                from models.candidate_list import CandidateList
+                from models.candidate import Candidate, candidate_list_candidates
+                from sqlalchemy import select
+                
+                # Get candidate addresses
+                candidate_addresses = []
+                if update_data.get('candidate_addresses'):
+                    candidate_addresses = update_data['candidate_addresses']
+                else:
+                    # Get current candidate addresses from candidate lists
+                    candidate_lists = self.db.query(CandidateList).filter_by(election_id=election_id).all()
+                    for cl in candidate_lists:
+                        assoc_query = select(candidate_list_candidates).where(
+                            candidate_list_candidates.c.candidate_list_id == cl.id
+                        )
+                        associations = self.db.execute(assoc_query).all()
+                        candidate_ids = [assoc.candidate_id for assoc in associations]
+                        if candidate_ids:
+                            candidates = self.db.query(Candidate).filter(Candidate.id.in_(candidate_ids)).all()
+                            candidate_addresses.extend([c.onchain_address for c in candidates if c.onchain_address])
+                
+                # Remove duplicates
+                candidate_addresses = list(set(candidate_addresses))
+                
+                if not candidate_addresses:
+                    raise HTTPException(
+                        status_code=status.HTTP_400_BAD_REQUEST,
+                        detail="At least one candidate address is required"
+                    )
+                
+                # Prepare times
+                start_unix = int((update_data.get('start_time') or db_election.start_time).replace(tzinfo=timezone.utc).timestamp())
+                end_unix = int((update_data.get('end_time') or db_election.end_time).replace(tzinfo=timezone.utc).timestamp())
+                
+                # Update on-chain
+                chain = ElectionChainService()
+                update_tx_hash = chain.update_election(
+                    election_id=db_election.id,
+                    new_start_time=start_unix,
+                    new_end_time=end_unix,
+                    candidate_addresses=candidate_addresses,
+                )
+                logging.info(f"Election {db_election.id} updated on-chain with tx: {update_tx_hash}")
+            except Exception as chain_error:
+                logging.error(f"Failed to update election {db_election.id} on-chain: {chain_error}")
+                # Don't fail the update if chain registration fails, but log it
+                # The database update is still committed
+        
         return db_election
 
     def delete_election(self, user, election_id: int) -> bool:

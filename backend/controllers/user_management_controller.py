@@ -196,16 +196,21 @@ def get_organization_candidate_addresses(
     
     candidate_addresses = []
     for person in persons:
+        # person.user is now a list, iterate through all users
         if person.user:
-            # Get all addresses for this user
-            addresses = user_mgmt.get_user_addresses(person.user.id)
-            for addr in addresses:
-                if addr.eth_address not in candidate_addresses:
-                    candidate_addresses.append({
-                        "eth_address": addr.eth_address,
-                        "user_id": person.user.id,
-                        "person_name": f"{person.first_name} {person.last_name}"
-                    })
+            # Handle both list and single user (for backward compatibility)
+            users = person.user if isinstance(person.user, list) else [person.user] if person.user else []
+            
+            for user in users:
+                # Get all addresses for this user
+                addresses = user_mgmt.get_user_addresses(user.id)
+                for addr in addresses:
+                    if addr.eth_address not in candidate_addresses:
+                        candidate_addresses.append({
+                            "eth_address": addr.eth_address,
+                            "user_id": user.id,
+                            "person_name": f"{person.first_name} {person.last_name}"
+                        })
     
     return {"candidate_addresses": candidate_addresses}
 

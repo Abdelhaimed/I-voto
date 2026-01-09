@@ -278,6 +278,10 @@ class VoteSubmissionService:
 
             return vote
 
+        except HTTPException:
+            # Re-raise HTTP exceptions as-is (they already have proper status codes)
+            self.db.rollback()
+            raise
         except Exception as e:
             self.db.rollback()
             raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, 

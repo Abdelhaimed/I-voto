@@ -26,6 +26,13 @@ contract ElectionRegistry {
         address[] candidates
     );
 
+    event ElectionUpdated(
+        uint256 indexed electionId,
+        uint256 newStartTime,
+        uint256 newEndTime,
+        address[] newCandidates
+    );
+
     constructor(address _orgRegistryAddress) {
         orgRegistry = IOrganizationRegistry(_orgRegistryAddress);
     }
@@ -61,6 +68,38 @@ contract ElectionRegistry {
     function getElectionCandidates(uint256 _electionId) public view returns (address[] memory) {
         require(elections[_electionId].exists, "Election does not exist");
         return elections[_electionId].candidates;
+    }
+
+    function updateElection(
+        uint256 _electionId,
+        uint256 _newStartTime,
+        uint256 _newEndTime,
+        address[] memory _newCandidates
+    ) public {
+        require(elections[_electionId].exists, "Election does not exist");
+        
+        // Get the orgId from the existing election
+        uint256 orgId = elections[_electionId].orgId;
+        
+        // Verify the caller is authorized (same org that registered the election)
+        require(orgRegistry.getOrgId(msg.sender) == orgId, "Not authorized to update this election");
+        
+        // Check if election has already started
+        require(block.timestamp < elections[_electionId].startTime, "Election has already started");
+        
+        // Validate new times
+        require(_newStartTime < _newEndTime, "Start time must be before end time");
+        require(_newStartTime > block.timestamp, "Start time must be in the future");
+        
+        // Validate candidates
+        require(_newCandidates.length > 0, "At least one candidate required");
+        
+        // Update election data
+        elections[_electionId].startTime = _newStartTime;
+        elections[_electionId].endTime = _newEndTime;
+        elections[_electionId].candidates = _newCandidates;
+        
+        emit ElectionUpdated(_electionId, _newStartTime, _newEndTime, _newCandidates);
     }
 }
 

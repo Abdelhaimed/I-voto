@@ -1,4 +1,5 @@
 from sqlalchemy.orm import Session
+from sqlalchemy import desc
 from typing import List, Optional
 from datetime import datetime
 import logging
@@ -77,16 +78,17 @@ class PersonService:
         return self.db.query(Person).filter(Person.document_id == document_id).first()
 
     def get_persons(self, user, skip: int = 0, limit: int = 10) -> List[Person]:
-        """Get all persons with pagination and organization name."""
+        """Get all persons with pagination and organization name, ordered by newest first."""
         self.validate_super_admin(user)
-        return self.db.query(Person).join(Organization).offset(skip).limit(limit).all()
+        return self.db.query(Person).join(Organization).order_by(desc(Person.created_at)).offset(skip).limit(limit).all()
 
     def get_persons_by_organization(self, user, organization_id: int, skip: int = 0, limit: int = 10) -> List[Person]:
-        """Get all persons in an organization with pagination and organization name."""
+        """Get all persons in an organization with pagination and organization name, ordered by newest first."""
         self.validate_super_admin(user)
         return self.db.query(Person)\
             .join(Organization)\
             .filter(Person.organization_id == organization_id)\
+            .order_by(desc(Person.created_at))\
             .offset(skip)\
             .limit(limit)\
             .all()

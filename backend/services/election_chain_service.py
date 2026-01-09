@@ -27,6 +27,18 @@ class ElectionChainService:
             "stateMutability": "nonpayable",
             "type": "function",
         },
+        {
+            "inputs": [
+                {"internalType": "uint256", "name": "_electionId", "type": "uint256"},
+                {"internalType": "uint256", "name": "_newStartTime", "type": "uint256"},
+                {"internalType": "uint256", "name": "_newEndTime", "type": "uint256"},
+                {"internalType": "address[]", "name": "_newCandidates", "type": "address[]"},
+            ],
+            "name": "updateElection",
+            "outputs": [],
+            "stateMutability": "nonpayable",
+            "type": "function",
+        },
     ]
 
     def __init__(self, rpc_url: Optional[str] = None, contract_address: Optional[str] = None, private_key: Optional[str] = None):
@@ -48,6 +60,26 @@ class ElectionChainService:
         checksum_candidates = [Web3.to_checksum_address(a) for a in candidate_addresses]
         nonce = self.w3.eth.get_transaction_count(self.account.address)
         tx = self.contract.functions.registerElection(int(election_id), int(start_time), int(end_time), int(org_id), checksum_candidates).build_transaction({
+            "from": self.account.address,
+            "nonce": nonce,
+            "gas": 600000,
+            "gasPrice": self.w3.eth.gas_price,
+        })
+        signed_tx = self.w3.eth.account.sign_transaction(tx, self.account.key)
+        tx_hash = self.w3.eth.send_raw_transaction(signed_tx.rawTransaction)
+        receipt = self.w3.eth.wait_for_transaction_receipt(tx_hash)
+        return receipt.transactionHash.hex()
+
+    def update_election(self, election_id: int, new_start_time: int, new_end_time: int, candidate_addresses: List[str]) -> str:
+        """Update an election on-chain. Can only be called before the election starts."""
+        checksum_candidates = [Web3.to_checksum_address(a) for a in candidate_addresses]
+        nonce = self.w3.eth.get_transaction_count(self.account.address)
+        tx = self.contract.functions.updateElection(
+            int(election_id),
+            int(new_start_time),
+            int(new_end_time),
+            checksum_candidates
+        ).build_transaction({
             "from": self.account.address,
             "nonce": nonce,
             "gas": 600000,

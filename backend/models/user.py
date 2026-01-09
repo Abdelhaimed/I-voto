@@ -21,9 +21,9 @@ class User(Base):
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
     
-    # Link to person (one-to-one)
-    person_id = Column(Integer, ForeignKey("persons.id"), unique=True, nullable=True)
-    person = relationship("Person", back_populates="user", uselist=False)
+    # Link to person (many-to-one: multiple users can belong to same person)
+    person_id = Column(Integer, ForeignKey("persons.id"), nullable=True)
+    person = relationship("Person", back_populates="user")
     
     # Link to addresses (one-to-many)
     addresses = relationship("UserAddress", back_populates="user", cascade="all, delete-orphan") 

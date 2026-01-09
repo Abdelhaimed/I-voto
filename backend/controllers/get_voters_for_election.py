@@ -34,21 +34,26 @@ def get_voter_users_for_election(
     voter_users = []
     for person in persons:
         # Include person if they have a user account (any type)
+        # person.user is now a list, iterate through all users
         if person.user:
-            # Get eth address for this user
             from services.user_management_service import UserManagementService
             user_mgmt = UserManagementService(db)
-            addresses = user_mgmt.get_user_addresses(person.user.id)
-            eth_address = addresses[0].eth_address if addresses else None
             
-            voter_users.append({
-                "user_id": person.user.id,
-                "person_id": person.id,
-                "person_name": f"{person.first_name} {person.last_name}",
-                "email": person.user.email,
-                "eth_address": eth_address,
-                "document_id": person.document_id
-            })
+            # Handle both list and single user (for backward compatibility)
+            users = person.user if isinstance(person.user, list) else [person.user] if person.user else []
+            
+            for user in users:
+                addresses = user_mgmt.get_user_addresses(user.id)
+                eth_address = addresses[0].eth_address if addresses else None
+                
+                voter_users.append({
+                    "user_id": user.id,
+                    "person_id": person.id,
+                    "person_name": f"{person.first_name} {person.last_name}",
+                    "email": user.email,
+                    "eth_address": eth_address,
+                    "document_id": person.document_id
+                })
         else:
             # Also show persons without user accounts (they'll get a user created when added as voter)
             voter_users.append({

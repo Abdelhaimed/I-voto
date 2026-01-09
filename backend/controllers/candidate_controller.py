@@ -33,12 +33,20 @@ def get_candidate(
 def get_candidates(
     page: int = 0,
     limit: int = 10,
+    organization_id: int = None,
+    election_id: int = None,
     db: Session = Depends(get_db),
     current_user: Dict[str, Any] = Depends(get_current_user)
 ):
     service = CandidateService(db)
     skip = page * limit
-    return service.get_candidates(current_user, skip=skip, limit=limit)
+    return service.get_candidates(
+        current_user, 
+        skip=skip, 
+        limit=limit,
+        organization_id=organization_id,
+        election_id=election_id
+    )
 
 @router.delete("/{candidate_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_candidate(

@@ -30,22 +30,51 @@ class UserManagementService:
     ) -> User:
         """Create a user with their primary MetaMask address."""
         try:
-            # Check if person already has a user
+            # Check if person already has a user with the same role and eth_address
+            # Allow multiple users per person if they differ by role or eth_address
             if person_id:
-                existing_user = self.db.query(User).filter_by(person_id=person_id).first()
-                if existing_user:
-                    raise HTTPException(
-                        status_code=status.HTTP_400_BAD_REQUEST,
-                        detail=f"Person ID {person_id} already has a user account (User ID: {existing_user.id})"
-                    )
+                # Check for existing user with same person_id and user_type
+                existing_user_same_role = self.db.query(User).filter_by(
+                    person_id=person_id,
+                    user_type=user_type
+                ).first()
+                
+                if existing_user_same_role:
+                    # Check if the eth_address is also the same
+                    existing_address = self.db.query(UserAddress).filter_by(
+                        user_id=existing_user_same_role.id,
+                        eth_address=eth_address,
+                        is_active=True
+                    ).first()
+                    
+                    if existing_address:
+                        raise HTTPException(
+                            status_code=status.HTTP_400_BAD_REQUEST,
+                            detail=f"Person already has a {user_type.value} account with this Ethereum address (User ID: {existing_user_same_role.id}). Use a different address or role."
+                        )
             
-            # Check if email already exists
+            # Check if email already exists (email should still be unique)
             existing_email = self.db.query(User).filter_by(email=email).first()
             if existing_email:
                 raise HTTPException(
                     status_code=status.HTTP_400_BAD_REQUEST,
                     detail=f"Email '{email}' is already registered"
                 )
+            
+            # Check if eth_address is already used by another active user
+            existing_address = self.db.query(UserAddress).filter_by(
+                eth_address=eth_address,
+                is_active=True
+            ).first()
+            
+            if existing_address:
+                # Check if it's for a different person (not allowed to reuse addresses)
+                existing_user = self.db.query(User).filter_by(id=existing_address.user_id).first()
+                if existing_user and existing_user.person_id != person_id:
+                    raise HTTPException(
+                        status_code=status.HTTP_400_BAD_REQUEST,
+                        detail=f"Ethereum address '{eth_address}' is already registered to another person"
+                    )
             
             # Create user
             user = User(
@@ -74,6 +103,10 @@ class UserManagementService:
             logger.info(f"Created user {user.id} with address {eth_address}")
             return user
 
+        except HTTPException:
+            # Re-raise HTTPExceptions (like 400 Bad Request) without modification
+            self.db.rollback()
+            raise
         except Exception as e:
             self.db.rollback()
             logger.error(f"Error creating user: {e}")

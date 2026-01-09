@@ -50,8 +50,11 @@ def list_voters(
         if voter.person:
             voter_dict['name'] = f"{voter.person.first_name} {voter.person.last_name}"
             voter_dict['email'] = voter.person.email
+            # person.user is now a list, get first user's email if available
             if voter.person.user:
-                voter_dict['email'] = voter.person.user.email
+                user = voter.person.user[0] if isinstance(voter.person.user, list) and len(voter.person.user) > 0 else voter.person.user
+                if user:
+                    voter_dict['email'] = user.email
         result.append(VoterResponse(**voter_dict))
     
     return result

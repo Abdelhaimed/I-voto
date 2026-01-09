@@ -45,23 +45,54 @@ class CandidateService:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Candidate not found")
         return candidate
 
-    def get_candidates(self, user, skip: int = 0, limit: int = 10):
-        """Get all candidates with pagination. Only super admin can do this."""
+    def get_candidates(self, user, skip: int = 0, limit: int = 10, organization_id: int = None, election_id: int = None):
+        """Get all candidates with pagination and optional filters. Only super admin can do this."""
         from models.person import Person
+        from models.candidate_list import CandidateList
+        from models.candidate import candidate_list_candidates
         
         self.validate_super_admin(user)
-        candidates = self.db.query(Candidate).offset(skip).limit(limit).all()
+        
+        # Build query with filters
+        query = self.db.query(Candidate)
+        
+        # Filter by election_id if provided (through candidate_lists)
+        if election_id:
+            # Join through candidate_lists to filter by election_id
+            query = query.join(
+                candidate_list_candidates,
+                Candidate.id == candidate_list_candidates.c.candidate_id
+            ).join(
+                CandidateList,
+                candidate_list_candidates.c.candidate_list_id == CandidateList.id
+            ).filter(
+                CandidateList.election_id == election_id
+            ).distinct()
+        
+        # Filter by organization_id if provided (through person)
+        if organization_id:
+            query = query.join(Person, Candidate.person_id == Person.id).filter(Person.organization_id == organization_id)
+        
+        # Apply pagination and get results, ordered by newest first
+        candidates = query.order_by(Candidate.id.desc()).offset(skip).limit(limit).all()
         
         # Add person information to each candidate
         result = []
         for candidate in candidates:
             person = self.db.query(Person).filter_by(id=candidate.person_id).first()
+            
+            # Get election_id from candidate_lists if needed
+            candidate_election_ids = []
+            if candidate.candidate_lists:
+                candidate_election_ids = [cl.election_id for cl in candidate.candidate_lists]
+            
             candidate_data = {
                 "id": candidate.id,
                 "person_id": candidate.person_id,
                 "onchain_address": candidate.onchain_address,
                 "person_name": f"{person.first_name} {person.last_name}" if person else "Unknown",
-                "eth_address": candidate.onchain_address
+                "eth_address": candidate.onchain_address,
+                "election_ids": candidate_election_ids  # List of election IDs this candidate is in
             }
             result.append(candidate_data)
         

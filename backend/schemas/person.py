@@ -1,5 +1,5 @@
 from pydantic import BaseModel, EmailStr
-from typing import Optional
+from typing import Optional, List
 from datetime import datetime
 
 class OrganizationInfo(BaseModel):
@@ -45,7 +45,8 @@ class PersonResponse(BaseModel):
     created_at: datetime
     updated_at: datetime
     organization: Optional[OrganizationInfo] = None
-    user: Optional[UserInfo] = None
+    user: Optional[UserInfo] = None  # Keep for backward compatibility (first user)
+    users: Optional[List[UserInfo]] = None  # List of all users for this person
 
     class Config:
         orm_mode = True
@@ -75,14 +76,32 @@ class PersonResponse(BaseModel):
                 'description': obj.organization.description
             }
         
-        # Handle user serialization
+        # Handle user serialization (person can have multiple users)
         if hasattr(obj, 'user') and obj.user:
-            data['user'] = {
-                'id': obj.user.id,
-                'email': obj.user.email,
-                'user_type': obj.user.user_type.value if hasattr(obj.user.user_type, 'value') else str(obj.user.user_type),
-                'is_active': obj.user.is_active,
-                'created_at': obj.user.created_at
-            }
+            # person.user is now a list, get all users
+            users = obj.user if isinstance(obj.user, list) else [obj.user] if obj.user else []
+            
+            if users:
+                # Return first user for backward compatibility
+                first_user = users[0]
+                data['user'] = {
+                    'id': first_user.id,
+                    'email': first_user.email,
+                    'user_type': first_user.user_type.value if hasattr(first_user.user_type, 'value') else str(first_user.user_type),
+                    'is_active': first_user.is_active,
+                    'created_at': first_user.created_at
+                }
+                
+                # Return all users as a list
+                data['users'] = [
+                    {
+                        'id': user.id,
+                        'email': user.email,
+                        'user_type': user.user_type.value if hasattr(user.user_type, 'value') else str(user.user_type),
+                        'is_active': user.is_active,
+                        'created_at': user.created_at
+                    }
+                    for user in users
+                ]
         
         return cls(**data) 

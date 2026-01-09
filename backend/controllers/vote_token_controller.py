@@ -45,11 +45,13 @@ def issue_tokens_to_all_voters(
     user_mgmt = UserManagementService(db)
     
     for person in persons:
-        if not person.user:
+        # person.user is now a list, get first user if available
+        user = person.user[0] if isinstance(person.user, list) and len(person.user) > 0 else (person.user if person.user else None)
+        if not user:
             continue
             
         # Get user addresses for this person
-        user_addresses = user_mgmt.get_user_addresses(person.user.id)
+        user_addresses = user_mgmt.get_user_addresses(user.id)
         
         # Check if user is a voter for this election
         voter = db.query(Voter).filter_by(person_id=person.id, election_id=election_id).first()
@@ -189,12 +191,40 @@ def get_voter_token(
 ):
     """Get vote token for a voter by eth address (for testing)."""
     try:
-        # Find voter by eth address (case-insensitive)
         from sqlalchemy import func
+        from models.user_address import UserAddress
+        
+        # First, try to find voter by eth_address directly in Voter table
         voter = db.query(Voter).filter(
             func.lower(Voter.eth_address) == func.lower(request.eth_address),
             Voter.election_id == election_id
         ).first()
+        
+        # If not found, try to find via UserAddress table (person can have multiple users)
+        if not voter:
+            from models.user import User
+            # Find user by eth_address
+            user_address = db.query(UserAddress).filter(
+                func.lower(UserAddress.eth_address) == func.lower(request.eth_address),
+                UserAddress.is_active == True
+            ).first()
+            
+            if user_address:
+                # Get the user
+                user = db.query(User).filter_by(id=user_address.user_id).first()
+                
+                if user and user.person_id:
+                    # Find voter by person_id and election_id
+                    voter = db.query(Voter).filter_by(
+                        person_id=user.person_id,
+                        election_id=election_id
+                    ).first()
+                    
+                    # If voter exists but eth_address is different/null, update it
+                    if voter and voter.eth_address != request.eth_address:
+                        voter.eth_address = request.eth_address
+                        db.commit()
+                        db.refresh(voter)
         
         if not voter:
             raise HTTPException(status_code=404, detail="Voter not found for this election")
